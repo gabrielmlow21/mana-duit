@@ -58,7 +58,7 @@ function SignInPage() {
           />
           <h1 className="text-2xl font-bold tracking-tight">Mana Duit?</h1>
           <p className="text-sm text-muted-foreground">
-            Sign in to see where the money went.
+            Sign in to see where your money went.
           </p>
         </div>
 
