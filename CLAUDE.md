@@ -12,7 +12,10 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 ## Conventions
 
 - DB access only in server functions. The Drizzle client lives in `src/db/client.server.ts` and reads the `DB` binding from `cloudflare:workers`.
-- Server functions go in `src/lib/*.functions.ts`. Every query is scoped to the signed-in user.
+- Server functions go in `src/lib/*.functions.ts`. Every one that touches user data uses `.middleware([authMiddleware])` (`src/lib/auth.middleware.ts`) and filters by `context.user.id`.
+- Parse and format money only with `parseRinggit` / `formatRinggit` (`src/lib/money.ts`).
+- The database has CHECK constraints (positive amounts, valid kind/status/source, date format). Categories are archived, never deleted.
+- New default data goes in `src/db/defaults.ts`, plus a backfill migration for existing accounts. D1 limits compound SELECTs, so use `json_each` rather than long `UNION ALL` chains.
 - TanStack Query is the single cache. Loaders call `ensureQueryData`, and components use `useSuspenseQuery`.
 - Money is stored as integer sen. Dates use Asia/Kuala_Lumpur.
 - Light/dark follows the system (`prefers-color-scheme`). There is no toggle.
@@ -21,7 +24,7 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 ## Commands
 
 - `npm run dev` runs the local app at http://localhost:3000 with local D1.
-- `npm run typecheck`, `npm run lint` and `npm run check` run the checks.
+- `npm test` runs the unit tests (Vitest). `npm run typecheck`, `npm run lint` and `npm run check` run the other checks.
 - `npm run db:generate` creates a new migration. `npm run db:migrate:local` applies it.
 - After changing `wrangler.jsonc`, run `npm run cf-typegen` to regenerate binding types.
 - First-time setup: copy `.dev.vars.example` to `.dev.vars` and fill in the secret.

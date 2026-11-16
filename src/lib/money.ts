@@ -1,0 +1,30 @@
+// Money is stored and summed as integer sen (RM8.50 = 850) to avoid
+// floating-point drift. Convert only at the edges (input and display).
+
+/**
+ * Parses what someone types ("8", "8.5", "RM 8.50", "1,234.50") into sen.
+ * Returns null for anything that isn't a positive amount with at most 2 decimals.
+ */
+export function parseRinggit(input: string): number | null {
+  const cleaned = input
+    .trim()
+    .replace(/^rm\s*/i, '')
+    .replace(/,/g, '')
+  const match = /^(\d{1,9})(?:\.(\d{0,2}))?$/.exec(cleaned)
+  if (!match) return null
+  // `fraction` is undefined when there's no decimal point ("8").
+  const [, whole, fraction = ''] = match
+  const total = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  return total > 0 ? total : null
+}
+
+const formatter = new Intl.NumberFormat('en-MY', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** 850 → "RM8.50", 123450 → "RM1,234.50", -500 → "-RM5.00". */
+export function formatRinggit(sen: number): string {
+  const sign = sen < 0 ? '-' : ''
+  return `${sign}RM${formatter.format(Math.abs(sen) / 100)}`
+}

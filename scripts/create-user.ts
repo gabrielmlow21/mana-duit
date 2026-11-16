@@ -1,5 +1,6 @@
 // Creates a sign-in account (sign-up is disabled in the app), or resets a
-// password with --reset. Writes straight to D1 through wrangler.
+// password with --reset. New accounts also get a profile and the default
+// categories (src/db/defaults.ts). Writes straight to D1 through wrangler.
 //
 //   npm run user:create -- --email xh@example.com --name XH [--remote]
 //   npm run user:create -- --email xh@example.com --reset [--remote]
@@ -13,6 +14,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { parseArgs } from 'node:util'
 import { hashPassword } from '../src/lib/password.ts'
+import { DEFAULT_CATEGORIES } from '../src/db/defaults.ts'
 
 const { values } = parseArgs({
   options: {
@@ -61,10 +63,17 @@ if (values.reset) {
     AND user_id = (SELECT id FROM user WHERE email = ${q(email)});`
 } else {
   const userId = crypto.randomUUID()
+  const categoryRows = DEFAULT_CATEGORIES.map(
+    (c, i) =>
+      `(${q(crypto.randomUUID())}, ${q(userId)}, ${q(c.name)}, ${q(c.emoji)}, ${i + 1})`,
+  ).join(',\n    ')
   statements = `INSERT INTO user (id, name, email, email_verified, created_at, updated_at)
   VALUES (${q(userId)}, ${q(values.name!)}, ${q(email)}, 1, ${now}, ${now});
 INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at)
-  VALUES (${q(crypto.randomUUID())}, ${q(userId)}, 'credential', ${q(userId)}, ${q(hash)}, ${now}, ${now});`
+  VALUES (${q(crypto.randomUUID())}, ${q(userId)}, 'credential', ${q(userId)}, ${q(hash)}, ${now}, ${now});
+INSERT INTO user_profile (user_id) VALUES (${q(userId)});
+INSERT INTO categories (id, user_id, name, emoji, sort)
+  VALUES ${categoryRows};`
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'mana-duit-'))

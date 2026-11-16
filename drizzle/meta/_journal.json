@@ -8,6 +8,20 @@
       "when": 1794814898638,
       "tag": "0000_flashy_enchantress",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794816202233,
+      "tag": "0001_app_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794816202636,
+      "tag": "0002_backfill_defaults",
+      "breakpoints": true
     }
   ]
 }
