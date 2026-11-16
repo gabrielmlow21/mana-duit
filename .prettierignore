@@ -1,0 +1,6 @@
+dist
+.wrangler
+drizzle
+worker-configuration.d.ts
+src/routeTree.gen.ts
+package-lock.json
