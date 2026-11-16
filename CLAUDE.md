@@ -24,3 +24,13 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 - `npm run typecheck`, `npm run lint` and `npm run check` run the checks.
 - `npm run db:generate` creates a new migration. `npm run db:migrate:local` applies it.
 - After changing `wrangler.jsonc`, run `npm run cf-typegen` to regenerate binding types.
+- First-time setup: copy `.dev.vars.example` to `.dev.vars` and fill in the secret.
+- `npm run user:create -- --email <email> --name <name> [--remote]` creates an account, since sign-up is disabled. `--reset` instead of `--name` resets a password.
+- A local test account's credentials live in `.env.test-user` (gitignored).
+- App icons: edit `scripts/icon/icon.svg`, then run `scripts/icon/build.sh` (macOS).
+
+## Auth notes
+
+- Passwords use PBKDF2 via Web Crypto (`src/lib/password.ts`), not better-auth's default scrypt, to stay within the Workers free plan's CPU limit.
+- Sessions last 90 days so the home-screen app stays signed in.
+- Pages under `src/routes/_app/` require sign-in. Server functions call `requireUser()` from `src/lib/auth.server.ts`.

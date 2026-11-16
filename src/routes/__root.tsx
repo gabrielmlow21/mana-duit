@@ -29,8 +29,18 @@ export const Route = createRootRouteWithContext<{
         media: '(prefers-color-scheme: dark)',
       },
       { name: 'color-scheme', content: 'light dark' },
+      // Home-screen app (iPhone + Android)
+      { name: 'mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-title', content: 'ManaDuit' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [
+      { rel: 'stylesheet', href: appCss },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'icon', type: 'image/png', href: '/icons/favicon-32.png' },
+      { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+    ],
   }),
   shellComponent: RootDocument,
 })
