@@ -1,3 +1,5 @@
 # Copy to .dev.vars for local dev. Generate the secret with: openssl rand -base64 32
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=http://localhost:3000
+# Invite code for the sign-up page (12+ characters). Leave empty to keep sign-up closed.
+SIGNUP_CODE=

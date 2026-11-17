@@ -6,7 +6,7 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 
 - TanStack Start (React 19), Router, Query, Form; shadcn/ui (new-york, zinc); Tailwind 4
 - Cloudflare Workers via `@cloudflare/vite-plugin`; D1 + Drizzle (migrations in `drizzle/`, applied with wrangler)
-- better-auth (email + password, sign-up disabled)
+- better-auth (email + password; its own sign-up is disabled, accounts come from the invite-code page)
 - Node 24 (`.nvmrc`)
 
 ## Conventions
@@ -28,7 +28,9 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 - `npm run db:generate` creates a new migration. `npm run db:migrate:local` applies it.
 - After changing `wrangler.jsonc`, run `npm run cf-typegen` to regenerate binding types.
 - First-time setup: copy `.dev.vars.example` to `.dev.vars` and fill in the secret.
-- `npm run user:create -- --email <email> --name <name> [--remote]` creates an account, since sign-up is disabled. `--reset` instead of `--name` resets a password.
+- Accounts are made on `/sign-up` with the invite code in the `SIGNUP_CODE` secret (12+ characters; unset means sign-up is closed). Set it with `npx wrangler secret put SIGNUP_CODE`, close it with `npx wrangler secret delete SIGNUP_CODE`.
+- `npm run user:create -- --email <email> --name <name> [--remote]` also creates an account. `--reset` instead of `--name` resets a password.
+- Live: https://mana-duit.mana-duit.workers.dev. `npm run deploy` builds and deploys; `npm run db:migrate:remote` applies migrations to the live database.
 - A local test account's credentials live in `.env.test-user` (gitignored).
 - App icons: edit `scripts/icon/icon.svg`, then run `scripts/icon/build.sh` (macOS).
 

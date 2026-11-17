@@ -44,7 +44,7 @@ About 90% of payments are DuitNow QR through **TNG eWallet / ShopeePay**. These 
 
 - **App:** TanStack Start + React 19, Tailwind 4 + shadcn/radix, TanStack Query/Form/Table, zod, `#/*` imports, eslint/prettier.
 - **Hosting:** Cloudflare Workers (free `*.workers.dev` address), **D1 + Drizzle** (drizzle-kit migrations), **Cron Triggers** (recurring entries, backups), **R2** (backup files only).
-- **Auth:** better-auth with email + password. Sign-up is disabled, and the 2 accounts are created by a script. Long sessions, so the home-screen app stays logged in.
+- **Auth:** better-auth with email + password. Accounts are created on a sign-up page that needs an invite code (a Worker secret), so strangers can't join. Removing the secret closes sign-up. Long sessions, so the home-screen app stays logged in.
 - **PWA:** manifest, icons, `theme-color` for light and dark, `start_url` → Add. A shortcut entry opens the dashboard.
 
 ## Data model (amounts as integer sen, dates in Asia/Kuala_Lumpur)

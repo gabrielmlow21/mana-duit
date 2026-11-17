@@ -1,6 +1,12 @@
 import { useState } from 'react'
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  redirect,
+  useRouter,
+} from '@tanstack/react-router'
 import { authClient } from '#/lib/auth-client'
+import { fetchSignUpOpen } from '#/lib/accounts.functions'
 import { fetchSessionUser } from '#/lib/session.functions'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -10,11 +16,13 @@ export const Route = createFileRoute('/sign-in')({
   beforeLoad: async () => {
     if (await fetchSessionUser()) throw redirect({ to: '/' })
   },
+  loader: () => fetchSignUpOpen(),
   head: () => ({ meta: [{ title: 'Sign in · Mana Duit?' }] }),
   component: SignInPage,
 })
 
 function SignInPage() {
+  const signUpOpen = Route.useLoaderData()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [isPending, setIsPending] = useState(false)
@@ -94,6 +102,18 @@ function SignInPage() {
         <Button type="submit" size="lg" className="w-full" disabled={isPending}>
           {isPending ? 'Signing in…' : 'Sign in'}
         </Button>
+
+        {signUpOpen && (
+          <p className="text-center text-sm text-muted-foreground">
+            Have an invite code?{' '}
+            <Link
+              to="/sign-up"
+              className="font-medium text-foreground underline"
+            >
+              Create an account
+            </Link>
+          </p>
+        )}
       </form>
     </main>
   )
