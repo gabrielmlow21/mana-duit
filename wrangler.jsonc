@@ -5,13 +5,13 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
   "observability": { "enabled": true },
+  // The live address. Local dev overrides it from .dev.vars.
+  "vars": { "BETTER_AUTH_URL": "https://mana-duit.mana-duit.workers.dev" },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "mana-duit",
-      // Placeholder until the remote database is created with
-      // `npx wrangler d1 create mana-duit`. Local dev doesn't need it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "1aee5f6c-1b86-4dd5-969e-3ad48f081e63",
       "migrations_dir": "drizzle",
     },
   ],
