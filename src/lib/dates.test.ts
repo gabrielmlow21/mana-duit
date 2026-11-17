@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import {
+  formatDayHeading,
+  formatTime,
+  fromDateTimeInput,
+  previousDateKey,
+  toDateKey,
+  toDateTimeInput,
+} from './dates'
+
+// 2026-11-16 23:30 in Malaysia = 2026-11-16 15:30 UTC.
+const lateEvening = Date.UTC(2026, 10, 16, 15, 30)
+// 2026-11-17 00:10 in Malaysia = 2026-11-16 16:10 UTC (still the 16th in UTC).
+const justAfterMidnight = Date.UTC(2026, 10, 16, 16, 10)
+
+describe('toDateKey', () => {
+  it('uses the Malaysian calendar day, not UTC', () => {
+    expect(toDateKey(lateEvening)).toBe('2026-11-16')
+    expect(toDateKey(justAfterMidnight)).toBe('2026-11-17')
+  })
+})
+
+describe('datetime-local round trip', () => {
+  it('formats in Malaysia time', () => {
+    expect(toDateTimeInput(justAfterMidnight)).toBe('2026-11-17T00:10')
+  })
+
+  it('parses back to the same instant', () => {
+    expect(fromDateTimeInput('2026-11-17T00:10')).toBe(justAfterMidnight)
+  })
+
+  it.each(['', '2026-11-17', '2026-13-40T99:99', 'nonsense'])(
+    'rejects %j',
+    (value) => {
+      expect(fromDateTimeInput(value)).toBeNull()
+    },
+  )
+})
+
+describe('previousDateKey', () => {
+  it.each([
+    ['2026-11-17', '2026-11-16'],
+    ['2026-03-01', '2026-02-28'],
+    ['2028-03-01', '2028-02-29'],
+    ['2027-01-01', '2026-12-31'],
+  ])('%s → %s', (key, previous) => {
+    expect(previousDateKey(key)).toBe(previous)
+  })
+})
+
+describe('formatDayHeading', () => {
+  it('says Today and Yesterday', () => {
+    expect(formatDayHeading('2026-11-17', '2026-11-17')).toBe('Today')
+    expect(formatDayHeading('2026-11-16', '2026-11-17')).toBe('Yesterday')
+  })
+
+  it('shows weekday and date, with the year only for other years', () => {
+    expect(formatDayHeading('2026-11-09', '2026-11-17')).toBe('Mon, 9 Nov')
+    expect(formatDayHeading('2025-12-31', '2026-01-05')).toBe(
+      'Wed, 31 Dec 2025',
+    )
+  })
+})
+
+describe('formatTime', () => {
+  it('shows Malaysian 12-hour time', () => {
+    expect(formatTime(justAfterMidnight)).toBe('12:10 am')
+    expect(formatTime(lateEvening)).toBe('11:30 pm')
+  })
+})

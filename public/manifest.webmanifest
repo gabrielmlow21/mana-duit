@@ -3,7 +3,7 @@
   "short_name": "ManaDuit",
   "description": "Where did the money go?",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/add",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -31,10 +31,26 @@
   ],
   "shortcuts": [
     {
-      "name": "Add spending",
-      "short_name": "Add",
-      "url": "/add",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "name": "Dashboard",
+      "short_name": "Home",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Spending",
+      "short_name": "Spending",
+      "url": "/transactions",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

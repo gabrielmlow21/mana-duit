@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRinggit, parseRinggit } from './money'
+import { formatRinggit, parseRinggit, senToInput } from './money'
 
 describe('parseRinggit', () => {
   it.each([
@@ -39,5 +39,17 @@ describe('formatRinggit', () => {
     [-500, '-RM5.00'],
   ])('%i sen → %s', (sen, text) => {
     expect(formatRinggit(sen)).toBe(text)
+  })
+})
+
+describe('senToInput', () => {
+  it.each([
+    [850, '8.50'],
+    [800, '8'],
+    [7, '0.07'],
+    [123456, '1234.56'],
+  ])('%i sen → %s', (sen, text) => {
+    expect(senToInput(sen)).toBe(text)
+    expect(parseRinggit(text)).toBe(sen)
   })
 })

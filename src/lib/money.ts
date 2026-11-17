@@ -28,3 +28,12 @@ export function formatRinggit(sen: number): string {
   const sign = sen < 0 ? '-' : ''
   return `${sign}RM${formatter.format(Math.abs(sen) / 100)}`
 }
+
+/** 850 → "8.50", 800 → "8": the plain text to pre-fill an amount field with. */
+export function senToInput(sen: number): string {
+  const whole = Math.trunc(sen / 100)
+  const fraction = sen % 100
+  return fraction === 0
+    ? String(whole)
+    : `${whole}.${String(fraction).padStart(2, '0')}`
+}
