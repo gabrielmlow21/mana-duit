@@ -2,6 +2,8 @@
 
 Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending with as little effort as possible and shows how much of each pay cycle's salary has been spent. v1 is a manual web app; v2 adds automatic input (our own Android app, an iPhone Shortcut, receipt reading). No third-party apps on the phones. The full plan and decisions are in [docs/PLAN.md](docs/PLAN.md). Read it before starting a build step.
 
+**Starting a session:** read [docs/PROGRESS.md](docs/PROGRESS.md) for where the build stands and what's next, and update it before finishing. Gabriel plans a Medium post about building the app: add key moments (decisions, pivots, surprises, lessons) to [docs/JOURNEY.md](docs/JOURNEY.md) as they happen.
+
 ## Stack
 
 - TanStack Start (React 19), Router, Query, Form; shadcn/ui (new-york, zinc); Tailwind 4

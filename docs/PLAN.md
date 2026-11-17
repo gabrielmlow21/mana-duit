@@ -129,6 +129,7 @@ After step 8: a 2-week trial on both phones before starting v2.
 
 - **v3:** category budgets + alerts; WhatsApp bot (logging, receipts, summaries).
 - **v4:** shared pot (weekly top-up account, both can see it, transfers in from personal ledgers).
+- **Write-up:** a Medium post about building the app, drafted from [JOURNEY.md](JOURNEY.md).
 - **Maybe:** a native iPhone app (React Native/Expo) for lock-screen or widget quick-add. A free Apple ID means reinstalling every 7 days; some features need the paid account.
 
 ## Verification (v1)
