@@ -1,6 +1,9 @@
 // Money is stored and summed as integer sen (RM8.50 = 850) to avoid
 // floating-point drift. Convert only at the edges (input and display).
 
+/** RM1,000,000: any single amount bigger than this is a typo. */
+export const MAX_SEN = 100_000_000
+
 /**
  * Parses what someone types ("8", "8.5", "RM 8.50", "1,234.50") into sen.
  * Returns null for anything that isn't a positive amount with at most 2 decimals.

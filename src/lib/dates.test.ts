@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addDays,
+  dayInMonth,
+  daysBetween,
   formatDayHeading,
+  formatShortDate,
+  isDateKey,
+  startOfDayMs,
   formatTime,
   fromDateTimeInput,
   previousDateKey,
@@ -66,5 +72,37 @@ describe('formatTime', () => {
   it('shows Malaysian 12-hour time', () => {
     expect(formatTime(justAfterMidnight)).toBe('12:10 am')
     expect(formatTime(lateEvening)).toBe('11:30 pm')
+  })
+})
+
+describe('date key helpers', () => {
+  it('checks real dates', () => {
+    expect(isDateKey('2026-02-28')).toBe(true)
+    expect(isDateKey('2026-02-30')).toBe(false)
+    expect(isDateKey('2026-2-3')).toBe(false)
+  })
+
+  it('moves and measures days across months and years', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
+    expect(daysBetween('2026-10-27', '2026-11-25')).toBe(29)
+    expect(daysBetween('2026-11-25', '2026-10-27')).toBe(-29)
+  })
+
+  it('starts a Malaysian day at 16:00 UTC the day before', () => {
+    expect(startOfDayMs('2026-11-17')).toBe(Date.UTC(2026, 10, 16, 16))
+    expect(toDateKey(startOfDayMs('2026-11-17'))).toBe('2026-11-17')
+    expect(toDateKey(startOfDayMs('2026-11-17') - 1)).toBe('2026-11-16')
+  })
+
+  it('clamps a day to the end of shorter months', () => {
+    expect(dayInMonth(2026, 2, 31)).toBe('2026-02-28')
+    expect(dayInMonth(2028, 2, 30)).toBe('2028-02-29')
+    expect(dayInMonth(2026, 11, 25)).toBe('2026-11-25')
+  })
+
+  it('formats short dates, with the year only when it differs', () => {
+    expect(formatShortDate('2026-10-27', '2026-11-17')).toBe('27 Oct')
+    expect(formatShortDate('2025-10-27', '2026-11-17')).toBe('27 Oct 2025')
   })
 })

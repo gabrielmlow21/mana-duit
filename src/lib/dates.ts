@@ -21,9 +21,44 @@ export function fromDateTimeInput(value: string): number | null {
   return Number.isNaN(ms) ? null : ms
 }
 
+/** True for a real calendar date written as "YYYY-MM-DD". */
+export function isDateKey(key: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return false
+  const date = new Date(`${key}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(key)
+}
+
+/** A "YYYY-MM-DD" key moved by a number of days (negative goes back). */
+export function addDays(key: string, days: number): string {
+  return new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS)
+    .toISOString()
+    .slice(0, 10)
+}
+
 /** The day before a "YYYY-MM-DD" key. */
 export function previousDateKey(key: string): string {
-  return new Date(Date.parse(`${key}T00:00:00Z`) - DAY_MS)
+  return addDays(key, -1)
+}
+
+/** Whole days from one key to another (positive when `to` is later). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS,
+  )
+}
+
+/** The instant a Malaysian calendar day starts (midnight, UTC+8). */
+export function startOfDayMs(key: string): number {
+  return Date.parse(`${key}T00:00:00Z`) - OFFSET_MS
+}
+
+/**
+ * The given day of a month, moved to the month's last day when the month is
+ * shorter (payday 31 in February is the 28th or 29th). `month` is 1–12.
+ */
+export function dayInMonth(year: number, month: number, day: number): string {
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  return new Date(Date.UTC(year, month - 1, Math.min(day, lastDay)))
     .toISOString()
     .slice(0, 10)
 }
@@ -50,6 +85,26 @@ export function formatDayHeading(key: string, todayKey: string): string {
   return key.slice(0, 4) === todayKey.slice(0, 4)
     ? dayFormatter.format(date)
     : dayWithYearFormatter.format(date)
+}
+
+const shortFormatter = new Intl.DateTimeFormat('en-MY', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+})
+const shortWithYearFormatter = new Intl.DateTimeFormat('en-MY', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+/** "27 Oct", or "27 Oct 2025" when it isn't this year. */
+export function formatShortDate(key: string, todayKey: string): string {
+  const date = new Date(`${key}T00:00:00Z`)
+  return key.slice(0, 4) === todayKey.slice(0, 4)
+    ? shortFormatter.format(date)
+    : shortWithYearFormatter.format(date)
 }
 
 const timeFormatter = new Intl.DateTimeFormat('en-MY', {

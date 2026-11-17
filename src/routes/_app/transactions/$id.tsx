@@ -1,17 +1,11 @@
 import { useState } from 'react'
-import {
-  Link,
-  createFileRoute,
-  notFound,
-  useCanGoBack,
-  useRouter,
-} from '@tanstack/react-router'
+import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   useMutation,
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { ChevronLeft, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { categoriesQuery } from '#/lib/categories.functions'
 import {
   editTransaction,
@@ -20,7 +14,9 @@ import {
 } from '#/lib/transactions.functions'
 import type { Transaction } from '#/lib/transactions.functions'
 import { formValuesFromTransaction } from '#/lib/transaction-form'
+import { refreshMoney } from '#/lib/refresh'
 import { TransactionForm } from '#/components/transaction-form'
+import { BackHeader, useGoBack } from '#/components/back-header'
 import { Button } from '#/components/ui/button'
 
 export const Route = createFileRoute('/_app/transactions/$id')({
@@ -56,8 +52,7 @@ function EditPage() {
 function EditForm({ transaction }: { transaction: Transaction }) {
   const { data: activeCategories } = useSuspenseQuery(categoriesQuery)
   const queryClient = useQueryClient()
-  const router = useRouter()
-  const canGoBack = useCanGoBack()
+  const goBack = useGoBack('/transactions')
   const [values, setValues] = useState(() =>
     formValuesFromTransaction(transaction),
   )
@@ -70,11 +65,8 @@ function EditForm({ transaction }: { transaction: Transaction }) {
     ? activeCategories
     : [...activeCategories, transaction.category]
 
-  const goBack = () =>
-    canGoBack ? router.history.back() : router.navigate({ to: '/transactions' })
-
   const afterChange = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['transactions'] })
+    await refreshMoney(queryClient)
     goBack()
   }
 
@@ -90,17 +82,7 @@ function EditForm({ transaction }: { transaction: Transaction }) {
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Back"
-          onClick={goBack}
-        >
-          <ChevronLeft />
-        </Button>
-        <h1 className="text-lg font-semibold">Edit entry</h1>
-      </div>
+      <BackHeader title="Edit entry" onBack={goBack} />
       <TransactionForm
         categories={categories}
         values={values}

@@ -1,8 +1,7 @@
 import { z } from 'zod'
+import { MAX_SEN } from './money'
 
 // Shared by the forms, the server functions and (in v2) the public API.
-
-const MAX_SEN = 100_000_000 // RM1,000,000: anything bigger is a typo.
 
 export const itemInput = z.object({
   name: z.string().trim().min(1, 'Name the item').max(100),
@@ -11,16 +10,19 @@ export const itemInput = z.object({
   amountSen: z.number().int().nonnegative().max(MAX_SEN),
 })
 
+/** An optional note: trimmed, and blank becomes null. */
+export const noteInput = z
+  .string()
+  .trim()
+  .max(200)
+  .transform((v) => (v === '' ? null : v))
+  .nullable()
+
 export const transactionInput = z.object({
   kind: z.enum(['expense', 'paid_back']),
   amountSen: z.number().int().positive().max(MAX_SEN),
   categoryId: z.string().min(1),
-  note: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => (v === '' ? null : v))
-    .nullable(),
+  note: noteInput,
   occurredAt: z.number().int().positive(),
   items: z.array(itemInput).max(50),
 })

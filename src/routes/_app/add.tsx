@@ -11,6 +11,7 @@ import { addTransaction, removeTransaction } from '#/lib/transactions.functions'
 import type { Transaction } from '#/lib/transactions.functions'
 import { emptyFormValues } from '#/lib/transaction-form'
 import { formatRinggit } from '#/lib/money'
+import { refreshMoney } from '#/lib/refresh'
 import { TransactionForm } from '#/components/transaction-form'
 import { Button } from '#/components/ui/button'
 
@@ -36,7 +37,7 @@ function AddPage() {
       setUndone(false)
       setValues(emptyFormValues())
       setClientId(crypto.randomUUID())
-      await queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      await refreshMoney(queryClient)
     },
   })
 
@@ -52,7 +53,7 @@ function AddPage() {
     mutationFn: removeTransaction,
     onSuccess: async () => {
       setUndone(true)
-      await queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      await refreshMoney(queryClient)
     },
   })
 

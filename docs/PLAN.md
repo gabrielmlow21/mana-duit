@@ -78,19 +78,20 @@ About 90% of payments are DuitNow QR through **TNG eWallet / ShopeePay**. These 
 1. **Scaffold.** ✅
 2. **Auth + shell.** ✅
 3. **Schema + seed.** ✅
-4. **Add + Spending.**
+4. **Add + Spending.** ✅
    - Add form: amount keypad first, category buttons, optional note, date (defaults to now), an expense/paid-back switch, and an optional "+ Add items" list.
    - Spending page: grouped by day, category filter, search notes, tap to edit/delete, edit items.
-5. **Income + cycle + Dashboard.**
-   - Add-income form (salary/other, amount pre-filled with the last salary, received date).
+5. **Income + cycle + Dashboard.** ✅
+   - Add-income form (salary/other, amount pre-filled with the last salary, received date), plus edit/delete.
+   - Usual payday in Settings (default 25th).
    - Cycle function. Dashboard contents:
      - Salary-spent bar (pace marker, colours, committed segment).
      - Spent / income / saved.
      - Category breakdown.
      - Recent transactions.
-     - Pending confirmations.
-     - Income banner (shown from the 25th when there's no salary in the last ~20 days).
+     - Income banner (shown from payday until a salary arrives; a salary up to a week early counts).
      - Cycle picker for past cycles.
+   - Pending confirmations moved to step 7, where recurring entries create them.
 6. **Deploy + onboard.** Deploy to Workers right after steps 4–5, create both accounts, add to the home screen on both phones, and start using it while the rest is built.
 7. **Recurring.**
    - CRUD page.
