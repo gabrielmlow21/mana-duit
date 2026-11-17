@@ -32,6 +32,10 @@ function SignUpPage() {
     const form = new FormData(e.currentTarget)
     const email = String(form.get('email'))
     const password = String(form.get('password'))
+    if (password !== String(form.get('confirmPassword'))) {
+      setError("The passwords don't match.")
+      return
+    }
     setIsPending(true)
     setError(null)
     try {
@@ -124,6 +128,19 @@ function SignUpPage() {
               <p className="text-xs text-muted-foreground">
                 At least 8 characters.
               </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm password</Label>
+              <Input
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={128}
+                required
+              />
             </div>
 
             <div className="space-y-2">
