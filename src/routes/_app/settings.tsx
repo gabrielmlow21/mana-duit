@@ -75,7 +75,7 @@ function SettingsPage() {
       </Card>
 
       <p className="mt-6 text-sm text-muted-foreground">
-        Pop-up setup and CSV export arrive in later steps.
+        CSV export arrives in a later step.
       </p>
     </>
   )

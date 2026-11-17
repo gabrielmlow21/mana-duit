@@ -1,6 +1,6 @@
 # Mana Duit?
 
-Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending with as little effort as possible and shows how much of each pay cycle's salary has been spent. The full v1 plan and decisions are in [docs/PLAN.md](docs/PLAN.md). Read it before starting a build step.
+Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending with as little effort as possible and shows how much of each pay cycle's salary has been spent. v1 is a manual web app; v2 adds automatic input (our own Android app, an iPhone Shortcut, receipt reading). No third-party apps on the phones. The full plan and decisions are in [docs/PLAN.md](docs/PLAN.md). Read it before starting a build step.
 
 ## Stack
 
@@ -11,7 +11,7 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 
 ## Conventions
 
-- DB access only in server functions. The Drizzle client lives in `src/db/client.server.ts` and reads the `DB` binding from `cloudflare:workers`.
+- DB access only on the server. Business logic lives in `src/lib/*.server.ts` modules that take a `userId`, so v1's server functions and v2's public API routes share the same code. The Drizzle client lives in `src/db/client.server.ts` and reads the `DB` binding from `cloudflare:workers`.
 - Server functions go in `src/lib/*.functions.ts`. Every one that touches user data uses `.middleware([authMiddleware])` (`src/lib/auth.middleware.ts`) and filters by `context.user.id`.
 - Parse and format money only with `parseRinggit` / `formatRinggit` (`src/lib/money.ts`).
 - The database has CHECK constraints (positive amounts, valid kind/status/source, date format). Categories are archived, never deleted.

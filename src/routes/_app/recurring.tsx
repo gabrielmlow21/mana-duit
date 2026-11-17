@@ -9,7 +9,7 @@ export const Route = createFileRoute('/_app/recurring')({
         title="Recurring"
         description="Subscriptions and bills that log themselves."
       />
-      <ComingSoon step="step 6 (recurring entries)" />
+      <ComingSoon step="step 7 (recurring entries)" />
     </>
   ),
 })

@@ -92,7 +92,7 @@ export const userProfile = sqliteTable(
       .primaryKey()
       .references(() => user.id, { onDelete: 'cascade' }),
     paydayDay: integer('payday_day').notNull().default(25),
-    // Hash of the token the phone pop-ups use (step 7).
+    // Hash of the token for the v2 API (phone pop-ups and Android app).
     ingestTokenHash: text('ingest_token_hash'),
     ingestTokenCreatedAt: integer('ingest_token_created_at', {
       mode: 'timestamp_ms',
