@@ -60,6 +60,31 @@ Key points from building Mana Duit?, kept as raw material for a Medium post abou
 - Testing it showed a raw database error (including the typed email) on the public page. Now unexpected errors show a generic message and the details go to the server log.
 - Added a "Confirm password" field after seeing the page on a phone.
 
+## A design system, after the fact (26 Nov)
+
+- We never designed the look up front: it's shadcn's zinc defaults plus four colours of our own for the salary bar. Writing it down as a design system afterwards made that visible.
+- Surprise: the app's "brand" green and gold coin only exist in the icon and the splash screen. Inside, everything is grey with one black (or white, in dark mode) button per screen, and colour only means something about money.
+- Checking contrast found real gaps in light mode: the green "+RM" amounts and the amber warning are too faint as small text. They stay as they are for now, but the bar always says its state in words too.
+
+## Reviewing the screens, and dropping the app (26 Nov)
+
+- Drew every screen on a canvas (phone light, phone dark, desktop) before changing any UI code, so we could comment on the designs first.
+- The on-screen number keypad on Add went. It was built so the phone keyboard never covers the categories, but it took about 200px and felt odd on a desktop. Now it's a normal amount field with the phone's own decimal keyboard, on both views.
+- Asked "what's the point of Spent and Paid back?" Paid back is money returning for something already paid (a split bill, a refund) and lowers that category. Ang pow or a side job is income, not paid back.
+- Pivot: no mobile app of our own for now. The product is one website with a mobile view and a desktop view. The Android pop-up app moved to "on hold".
+- "Paid back" was too specific. Add became Money out / Money in, and Money in covers salary, other income and refunds, so the separate Add income page went away. That immediately raised the next need: a Repeat option on Add, since salary and bills come every month.
+- Rethinking the pay cycle: tying the cycle to the salary only works for people paid on a fixed day. The redesign makes it a calendar month by default, with an optional start day and an optional amount to measure against, so it suits irregular income too.
+- Following from that, the mobile view stopped pretending to be a phone app: the bottom tab bar became a normal website header with a collapsible menu.
+
+## Building the redesign, and a new stack (27 Nov)
+
+- Design source moved for good: Figma's free plan capped tool calls, so the screens and the design system live as Claude artifacts. Code was built from those, after the desktop screens were approved.
+- Swapped the UI stack mid-project: Base UI instead of shadcn/Radix, React Hook Form, Redux Toolkit and Storybook. Before starting, the assistant asked four questions: migrate everything or only new code, what Redux is for when TanStack Query already caches server data, what to do about the not-yet-designed mobile view, and whether to include the data changes. Answers: everything; UI state only; desktop now; yes.
+- Redux ended up small on purpose: the phone menu, the half-typed Add form (it survives leaving the page), the "Saved" notice and the picked day on the chart. Anything a page needs to load stays in the URL, so links and the back button keep working.
+- The cycle stopped depending on the salary: calendar months by default, or a set start day, plus an optional amount to measure against. Most of the old cycle code was deleted rather than changed.
+- Repeating entries arrived with it: tick Repeat on Add, and each occurrence shows up as "To confirm" on its day. Testing a bill dated a month back showed this month's copy appearing straight away.
+- Surprises: TanStack Start picked up the custom server file for the cron, but Cloudflare's config still pointed at the default one, so the first build had no cron at all. And Cloudflare's database can't switch off foreign keys during a migration, so the migration was written by hand.
+
 ## Working with an AI coding assistant
 
 - Built with Claude Code, step by step from a written plan (docs/PLAN.md).
@@ -72,7 +97,7 @@ Key points from building Mana Duit?, kept as raw material for a Medium post abou
 - Hook: "Our payment apps leave no trail, so we built our own."
 - The over-engineered first plan vs the manual v1, and why shipping something small first was the right call.
 - Free hosting on Cloudflare: what it took and the gotchas.
-- Designing for one thumb on a phone: the keypad, the floating notice, the date label.
+- Designing for one thumb on a phone: the keypad we built and then removed, the floating notice, the date label.
 - What it's like building with an AI assistant: what it did well, where we stayed in control.
 - Screenshots: Add page, Spending, dashboard bar in green/amber/red, sign-up page.
-- Follow-up posts as v2 lands: the Android pop-up app, the iPhone Shortcut, receipt reading.
+- Follow-up posts as v2 lands: the iPhone Shortcut, receipt reading. (The Android pop-up app is on hold.)

@@ -2,9 +2,17 @@
 
 Where the build stands, so a new session can pick up without the old conversation. Update this at the end of each working session. The full plan is in [PLAN.md](PLAN.md); the story behind it is in [JOURNEY.md](JOURNEY.md).
 
-_Last updated: 17 Nov 2026._
+_Last updated: 27 Nov 2026._
 
 ## Where we are
+
+- **Redesign built (27 Nov 2026), on branch `feat/redesign`, not committed yet, not deployed.** Built from the approved desktop screens on the canvas and the design system tokens. Gabriel asked for a new stack and chose (27 Nov): migrate everything; Redux holds UI state only; desktop screens now, mobile designed later; the whole canvas including the data changes.
+  - Stack: Base UI replaces shadcn/Radix (`src/components/ui/`), React Hook Form replaces the hand-rolled form state (TanStack Form was installed but unused, now removed), Redux Toolkit for UI state (`src/store/`), Storybook 10 (`npm run storybook`, 21 stories, telemetry off).
+  - Migration `0003_cycle_and_recurring` (hand-written for D1): `payday_day` → `cycle_start_day` (everyone moves to calendar months) + `cycle_amount_sen`; `recurring_rules` replaced (kind, every + unit, next_due_on; the old table was empty); `incomes` gets status, recurring_rule_id, client_id. Applied locally only; **not applied to the live database**.
+  - Screens: dashboard (spent card with cycle picker, by category, recent including income), Add (Spent / Received, From, Repeat with custom), Edit entry for spending and income (`/transactions/$id`, `/income/$id`), Spending (month chart, day pick, flat list, month footer), Recurring + rule editor (`/recurring/$id`), Settings (cycle card), sign-in, sign-up. `/income` (Add income) is gone.
+  - Repeats: the cron is in `src/server.ts` (wrangler `main` now points there; `triggers.crons` = 16:05 UTC). The dashboard also posts anything due when it loads.
+  - Not in the designs, so decided while building (worth a look): saving a "To confirm" entry confirms it (with a hint on Edit entry); an entry posted by a rule shows "Repeats · edit on Recurring" instead of the Repeat tick; the rule editor's date is the next occurrence; income shows in Recent and opens Edit entry, but there's no list of past income anywhere else.
+  - Checked in the browser (desktop light + dark, phone width): every screen, saving a repeating salary and bill, the bill's 26 Nov occurrence posting as "To confirm", confirming it, picking a chart day, switching the cycle to the 25th and back, past cycles.
 
 - **v1 steps 1–5 are done** (scaffold, auth, data model, Add + Spending, Income + cycle + Dashboard).
 - **Step 6 (deploy + onboard) is half done.**
@@ -16,10 +24,26 @@ _Last updated: 17 Nov 2026._
   - Checked live: signed-out pages redirect to sign-in, a wrong password is refused, better-auth sign-up is refused, the manifest opens on `/add`, the sign-up page shows the confirm-password field.
   - **No accounts exist on the live site yet.**
 
+- **Design system (26 Nov 2026):** a Claude Design System artifact built from the code: https://claude.ai/artifact/49ytiwHpYMuAedy1zA9PS7 (private to Gabriel). It holds the `src/styles.css` tokens (light + dark), the type scale, spacing, radii, shadows and control sizes from the Tailwind classes, the app icon and the 13 Lucide icons, a brand-book README (voice, money/date formats, colour rules, contrast gaps), and 16 components as static HTML previews (not built from the React code). It's a snapshot: when `src/styles.css` or a component changes, update the artifact too.
+
+- **Figma design file (26 Nov 2026), in progress:** https://www.figma.com/design/5D5aLVMpcM5FAIxnn0XkXp (Gabriel's Starter team). Done: variables (Color / Light, Color / Dark, Spacing, Radius, Size), 17 text styles, 3 shadow styles, 17 Lucide icons, the app icon, and ~30 components in four groups on the Components page. Not done: the Foundations page (cover + specimens), all screens, the dark copies. Stopped because the Figma Starter plan's MCP tool-call limit was reached. Rule from Gabriel: review and adjust the designs before any UI code changes.
+
+- **Screens canvas (26 Nov 2026):** https://claude.ai/artifact/FS7KDN11CYYRj5pXnRaUL6 (private). All app screens as they are today, phone light + dark and a desktop dashboard, built with the design system. Chosen over Figma because Figma's free plan caps tool calls. Desktop pages for every screen were added. Next: Gabriel reviews and asks for changes; then the approved changes go into code.
+  - Approved so far (design only, not in code yet): 8px space under the Category label; **no on-screen keypad** on Add, Add after saving and Edit entry, on mobile and desktop (a typed amount field with `inputmode="decimal"` instead); on the mobile view, **a website header with a collapsible menu** (logo, an Add button, a menu button) instead of the app-style bottom tab bar. On the dashboard, **Spent this cycle is the top card**; the cycle header (‹ dates ›) is gone and a "25 Oct – now ▾" cycle picker sits in the card instead; the payday banner sits under the card.
+  - Add page (design only): a **Money out / Money in** toggle replaces Spent / Paid back. Money in asks "Where is it from?" (Salary, Other income, Refund or split); only Refund or split then asks which spending category it was for. A **save bar** pinned to the bottom (summary + Save, riding above the phone keyboard) replaces the Save button at the end of the form; Edit entry uses the same bar with Delete. A visible "Add" title gives space under the header. Money in **replaces the Add income page** (decided): salary and other income are logged from Add and still stored in `incomes`; "Paid back" is renamed "Refund or split" everywhere (rows say "refund"). Add and Edit entry get a **Repeat** option next to the date ("Doesn't repeat" / "Every month"); repeating entries, including salary, are listed on the Recurring page and appear as "To confirm" on their day.
+
+- **Canvas is desktop-only (26 Nov 2026):** all phone screens were deleted from the screens canvas and each desktop page now holds its own content (no shared mobile source). The mobile view will be designed from scratch once desktop is approved; earlier mobile decisions (header with collapsible menu, no keypad) are recorded below and in the canvas version history.
+- **Design order (26 Nov 2026):** Gabriel finalises the **desktop view first**; the mobile view is reworked after every desktop screen is approved. Add page decided (option C): **Spent / Received** tabs at the top; Received asks "From" (Salary, Other income, Refund), and Refund then asks which spending it was for; then **Note** (labelled), then **When**: the date (defaults to now, so late entries and salary dates can be set) with a **Repeat** tick on the same line; ticking it shows a frequency dropdown (every week / month / year, or **Custom…**: every N days/weeks/months/years; recurring rules need an interval and a unit, not monthly only). Every section has a label in the same style; Save sits at the end of the form with extra space above it (right-aligned on desktop). No pinned save bar and no summary preview. **No items** (the per-item list with qty and totals is dropped from Add and Edit entry, and rows no longer say "· 2 items"; the app and database still have items, so removing them is a code decision for later). Edit entry follows the same layout with Delete and Save changes at the end. This replaces the earlier Money out / Money in toggle and save-bar notes below.
+
+- **Spending page (27 Nov 2026, design):** a month chart at the top with one soft-blue bar per day (taller = more spent; blue is a new chart colour, oklch(0.6 0.14 250)) and a dashed average line; no special mark for today; a picked day stays full blue while the rest fade; hover shows the day and amount; click a bar to list that day, with "Show all" to clear. ‹ › moves between months. The list below is one flat list with date and time on each row; no day headings or day totals. The list shows only the chart's month and ends with "That’s everything in November · N entries" and a "‹ See October" button (no "Show older"). Search is notes only (items were dropped).
+- **Cycle and Settings (27 Nov 2026, design):** the cycle is a **calendar month** by default; Settings has a Cycle card with "Calendar month" or "Starts on a set day" (day picker), plus an optional **amount for each cycle** that the dashboard bar measures against (empty = use the income added in that cycle). No Payday setting. The dashboard picker reads "November" and the bar caption "day 26 of 30 · 4 days left". The salary screen no longer says a salary starts the cycle. Settings order: Cycle, Categories, CSV export, then the account card with Sign out. Code impact: `payday_day` → `cycle_start_day` + optional `cycle_amount_sen`; the cycle function and its tests change (see PLAN.md).
+- **Direction change (26 Nov 2026):** no mobile app of our own for now. The product is the website, with a mobile view and a desktop view. The Android app moved to "On hold" in PLAN.md; v2 is now the public API, the iPhone Shortcut and receipt reading.
+
 ## Git
 
 - No remote. Nothing has been pushed anywhere.
 - `main` is at `3fe3cdb` (step 5).
+- `feat/redesign` branches from `feat/invite-signup` and holds the uncommitted redesign.
 - `feat/invite-signup` has three commits not yet on `main`: `078a0ba` (live D1 id + URL), `e4c458e` (invite-code sign-up), `2ec7afd` (confirm password), plus this docs commit. Everything on it is already deployed.
 - Old branches that are fully merged and can be deleted: `feat/auth-shell`, `feat/data-model`, `feat/add-spending`, `feat/dashboard`.
 - `mana-duit-plan.md` (untracked, repo root) is an old draft of the plan, superseded by `docs/PLAN.md`. Never commit it; delete it once Gabriel agrees.
@@ -27,17 +51,22 @@ _Last updated: 17 Nov 2026._
 
 ## Next steps
 
-1. Gabriel and XH each sign up on their phone at `/sign-up`, then add the app to the home screen (iPhone Safari: Share → Add to Home Screen; Samsung Chrome: ⋮ → Add to Home screen / Install app).
-2. Confirm two users exist on the live database:
+1. Review the redesign (diff on `feat/redesign`), then commit it in the proposed pieces. Before deploying: check the live `recurring_rules` table is empty, then `npm run db:migrate:remote`, then `npm run deploy`.
+2. Gabriel and XH each sign up on their phone at `/sign-up`, then add the app to the home screen (iPhone Safari: Share → Add to Home Screen; Samsung Chrome: ⋮ → Add to Home screen / Install app).
+3. Confirm two users exist on the live database:
    `npx wrangler d1 execute mana-duit --remote --command "select count(*) from user"`
-3. Close sign-up: `npx wrangler secret delete SIGNUP_CODE` (from the `mana-duit` folder).
-4. Check on the real phones (never tested yet): the icon opens on Add, the native date picker opens from the hidden input on iOS, the app stays signed in, light/dark follows the phone.
-5. Merge `feat/invite-signup` into `main`; mark step 6 ✅ in PLAN.md.
-6. Step 7: recurring entries (CRUD page, daily cron, pending confirmations card on the dashboard, committed amounts in the bar).
-7. Step 8: CSV export + backups. Then a 2-week trial on both phones before v2.
+4. Close sign-up: `npx wrangler secret delete SIGNUP_CODE` (from the `mana-duit` folder).
+5. Check on the real phones (never tested yet): the icon opens on Add, the native date picker opens from the hidden input on iOS, the app stays signed in, light/dark follows the phone.
+6. Merge `feat/invite-signup` into `main`; mark step 6 ✅ in PLAN.md.
+7. Design the mobile view on the canvas, then build it.
+8. Step 8: CSV export + backups. Then a 2-week trial on both phones before v2.
 
 ## Gotchas learned
 
+- **A custom Worker entry needs `main` changed too.** TanStack Start picks up `src/server.ts`, but wrangler's `main` pointed at `@tanstack/react-start/server-entry`, which skipped it (no `scheduled` export). `main` is now `src/server.ts`.
+- **Base UI's checkbox and radio are `<span role=…>`**, so a wrapping `<label>` doesn't name them in Chrome's accessibility tree. They get `aria-labelledby` as well.
+- **D1 migrations that rebuild a table** can't use `PRAGMA foreign_keys=OFF` (what drizzle-kit writes); use `PRAGMA defer_foreign_keys = on`. drizzle-kit also stops to ask about renames, so `npm run db:generate -- --custom` and writing the SQL by hand is the way when columns change.
+- **tsconfig globs skip dot folders**: `.storybook` is listed in `include` by name.
 - **Run wrangler from the `mana-duit` folder.** From anywhere else it can't find `wrangler.jsonc` ("Required Worker name missing") and `npx` may download a different wrangler version.
 - **Local D1 data is keyed by `database_id`.** Changing the id in `wrangler.jsonc` makes local dev open a new empty database. The old local data was copied across under `.wrangler/state/v3/d1/` when the real id was added.
 - **`wrangler login` times out** if Allow isn't clicked in the browser within about a minute; just run it again.
@@ -51,9 +80,14 @@ _Last updated: 17 Nov 2026._
 
 - `npm run dev` → http://localhost:3000 with local D1.
 - Test account credentials: `.env.test-user` (gitignored). Local invite code: `SIGNUP_CODE` in `.dev.vars` (gitignored).
-- Local data: the test account has a few entries and a RM5,000 salary dated 27 Oct.
+- Local data: the test account has a few entries, a RM5,000 salary on 27 Oct and another on 27 Nov (repeating monthly), and a repeating Unifi bill (RM129 from 26 Oct; its 26 Nov occurrence was confirmed at RM132.50). A backup of the local database from before the migration is in the session scratchpad only.
 
 ## Not verified yet
+
+- The cron itself: the build exports `scheduled` and the posting logic ran through the dashboard path, but a real scheduled run hasn't been triggered (`npx wrangler dev --test-scheduled` then `curl "http://localhost:8787/__scheduled"`).
+- The migration on the live database.
+- Storybook's a11y checks were set to fail on violations but not run as a test suite.
+- The design system page itself: it was published but not viewed (the browser used for checks wasn't signed in to claude.ai).
 
 - Anything on a real phone (see next step 4).
 - The server-side check that income can't be dated in the future (the form's check is tested).
