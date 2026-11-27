@@ -22,6 +22,13 @@
       "when": 1794816202636,
       "tag": "0002_backfill_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795763066232,
+      "tag": "0003_cycle_and_recurring",
+      "breakpoints": true
     }
   ]
 }

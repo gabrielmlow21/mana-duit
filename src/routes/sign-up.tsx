@@ -5,12 +5,17 @@ import {
   redirect,
   useRouter,
 } from '@tanstack/react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 import { authClient } from '#/lib/auth-client'
 import { fetchSignUpOpen, signUp } from '#/lib/accounts.functions'
+import { signUpInput } from '#/lib/accounts.schema'
 import { fetchSessionUser } from '#/lib/session.functions'
+import { AuthShell } from '#/components/auth-shell'
 import { Button } from '#/components/ui/button'
+import { Field } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
-import { Label } from '#/components/ui/label'
 
 export const Route = createFileRoute('/sign-up')({
   beforeLoad: async () => {
@@ -21,35 +26,43 @@ export const Route = createFileRoute('/sign-up')({
   component: SignUpPage,
 })
 
+// The server's rules, plus the confirm field and a filled-in invite code.
+const signUpForm = signUpInput
+  .extend({
+    inviteCode: z.string().trim().min(1, 'Enter the invite code').max(100),
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'The passwords don’t match.',
+  })
+
+type SignUpForm = z.input<typeof signUpForm>
+
 function SignUpPage() {
   const isOpen = Route.useLoaderData()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
-  const [isPending, setIsPending] = useState(false)
+  const form = useForm<SignUpForm>({
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+      inviteCode: '',
+    },
+    resolver: zodResolver(signUpForm),
+  })
+  const { errors, isSubmitting } = form.formState
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    const email = String(form.get('email'))
-    const password = String(form.get('password'))
-    if (password !== String(form.get('confirmPassword'))) {
-      setError("The passwords don't match.")
-      return
-    }
-    setIsPending(true)
+  const onSubmit = form.handleSubmit(async (raw) => {
+    const { confirmPassword: _confirm, ...data } = raw
     setError(null)
     try {
-      await signUp({
-        data: {
-          name: String(form.get('name')),
-          email,
-          password,
-          inviteCode: String(form.get('inviteCode')),
-        },
-      })
+      await signUp({ data })
       const { error: signInError } = await authClient.signIn.email({
-        email,
-        password,
+        email: data.email,
+        password: data.password,
         rememberMe: true,
       })
       if (signInError) {
@@ -65,123 +78,91 @@ function SignUpPage() {
           ? firstIssue(err.message)
           : 'Could not reach the server. Check your connection.',
       )
-    } finally {
-      setIsPending(false)
     }
-  }
+  })
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-8 pb-[env(safe-area-inset-bottom)]">
-      <div className="w-full max-w-sm space-y-5">
-        <div className="space-y-2 text-center">
-          <img
-            src="/icons/icon-192.png"
-            alt=""
-            className="mx-auto size-16 rounded-2xl"
-          />
-          <h1 className="text-2xl font-bold tracking-tight">
-            Create your account
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {isOpen
-              ? 'You need the invite code to join.'
-              : 'Sign-up is closed right now.'}
-          </p>
-        </div>
-
-        {isOpen && (
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                name="name"
-                autoComplete="given-name"
-                maxLength={50}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
-                required
-              />
-              <p className="text-xs text-muted-foreground">
-                At least 8 characters.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm password</Label>
-              <Input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="inviteCode">Invite code</Label>
-              <Input
-                id="inviteCode"
-                name="inviteCode"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={100}
-                required
-              />
-            </div>
-
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full"
-              disabled={isPending}
-            >
-              {isPending ? 'Creating account…' : 'Create account'}
-            </Button>
-          </form>
-        )}
-
-        <p className="text-center text-sm text-muted-foreground">
-          Already have an account?{' '}
-          <Link to="/sign-in" className="font-medium text-foreground underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </main>
+    <AuthShell
+      title="Create your account"
+      subtitle={
+        isOpen
+          ? 'You need the invite code to join.'
+          : 'Sign-up is closed right now.'
+      }
+    >
+      {isOpen && (
+        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+          <Field label="Name" error={errors.name?.message}>
+            <Input
+              {...form.register('name')}
+              autoComplete="given-name"
+              maxLength={50}
+            />
+          </Field>
+          <Field label="Email" error={errors.email?.message}>
+            <Input
+              {...form.register('email')}
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+            />
+          </Field>
+          <Field
+            label="Password"
+            hint="At least 8 characters."
+            error={errors.password?.message}
+          >
+            <Input
+              {...form.register('password')}
+              type="password"
+              autoComplete="new-password"
+              maxLength={128}
+            />
+          </Field>
+          <Field
+            label="Confirm password"
+            error={errors.confirmPassword?.message}
+          >
+            <Input
+              {...form.register('confirmPassword')}
+              type="password"
+              autoComplete="new-password"
+              maxLength={128}
+            />
+          </Field>
+          <Field label="Invite code" error={errors.inviteCode?.message}>
+            <Input
+              {...form.register('inviteCode')}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={100}
+              placeholder="The code you were given"
+            />
+          </Field>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Creating account…' : 'Create account'}
+          </Button>
+        </form>
+      )}
+      <p className="text-center text-sm text-muted-foreground">
+        Already have an account?{' '}
+        <Link to="/sign-in" className="font-medium text-foreground underline">
+          Sign in
+        </Link>
+      </p>
+    </AuthShell>
   )
 }
 

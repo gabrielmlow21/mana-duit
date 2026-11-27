@@ -22,6 +22,7 @@ export default [
       '.wrangler',
       'worker-configuration.d.ts',
       'src/routeTree.gen.ts',
+      'storybook-static',
     ],
   },
 ]

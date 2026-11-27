@@ -1,28 +1,20 @@
 import { env } from 'cloudflare:workers'
 import { eq } from 'drizzle-orm'
-import { z } from 'zod'
 import { getDb } from '#/db/client.server'
 import { DEFAULT_CATEGORIES } from '#/db/defaults'
 import { account, categories, user, userProfile } from '#/db/schema'
 import { inviteCodeMatches, isSignUpOpen } from './invite'
 import { hashPassword } from './password'
-import { UserFacingError } from './transactions.server'
+import { signUpInput } from './accounts.schema'
+import type { SignUpInput } from './accounts.schema'
+import { UserFacingError } from './errors'
 
 // Account creation through the sign-up page, gated by the invite code.
 // better-auth's own sign-up endpoint stays disabled; this writes the same
 // rows as scripts/create-user.ts (user, password, profile, default categories).
 
-export const signUpInput = z.object({
-  name: z.string().trim().min(1, 'Enter your name').max(50),
-  email: z.string().trim().toLowerCase().pipe(z.email('Check the email')),
-  password: z
-    .string()
-    .min(8, 'Use at least 8 characters for the password')
-    .max(128),
-  inviteCode: z.string().max(100),
-})
-
-export type SignUpInput = z.input<typeof signUpInput>
+export { signUpInput } from './accounts.schema'
+export type { SignUpInput } from './accounts.schema'
 
 function configuredCode(): string | undefined {
   const code: string | undefined = env.SIGNUP_CODE

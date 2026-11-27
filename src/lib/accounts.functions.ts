@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { createAccount, signUpInput, signUpOpen } from './accounts.server'
-import { UserFacingError } from './transactions.server'
+import { UserFacingError } from './errors'
 
 // Public on purpose: these run before anyone is signed in.
 

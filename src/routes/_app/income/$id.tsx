@@ -1,99 +1,27 @@
-import { useState } from 'react'
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
-import { editIncome, incomeQuery, removeIncome } from '#/lib/incomes.functions'
-import type { Income } from '#/lib/incomes.functions'
-import { incomeValuesFrom } from '#/lib/income-form'
-import { toDateKey } from '#/lib/dates'
-import { refreshMoney } from '#/lib/refresh'
-import { BackHeader, useGoBack } from '#/components/back-header'
-import { IncomeForm } from '#/components/income-form'
-import { Button } from '#/components/ui/button'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { categoriesQuery } from '#/lib/categories.functions'
+import { entryQuery } from '#/lib/entries.functions'
+import { EditEntry, EntryNotFound } from '#/components/edit-entry'
 
 export const Route = createFileRoute('/_app/income/$id')({
-  head: () => ({ meta: [{ title: 'Edit income · Mana Duit?' }] }),
+  head: () => ({ meta: [{ title: 'Edit entry · Mana Duit?' }] }),
   loader: async ({ context, params }) => {
-    const income = await context.queryClient.ensureQueryData(
-      incomeQuery(params.id),
-    )
-    if (!income) throw notFound()
+    const [, entry] = await Promise.all([
+      context.queryClient.ensureQueryData(categoriesQuery),
+      context.queryClient.ensureQueryData(
+        entryQuery({ source: 'income', id: params.id }),
+      ),
+    ])
+    if (!entry) throw notFound()
   },
-  notFoundComponent: () => (
-    <div className="space-y-4 py-10 text-center">
-      <p className="text-sm text-muted-foreground">
-        This income entry doesn't exist any more.
-      </p>
-      <Button asChild variant="outline">
-        <Link to="/income">Back to income</Link>
-      </Button>
-    </div>
-  ),
+  notFoundComponent: EntryNotFound,
   component: EditIncomePage,
 })
 
 function EditIncomePage() {
   const { id } = Route.useParams()
-  const { data: income } = useSuspenseQuery(incomeQuery(id))
-  // The loader throws notFound() first, so this only guards the type.
-  if (!income) return null
-  return <EditIncomeForm key={income.id} income={income} />
-}
-
-function EditIncomeForm({ income }: { income: Income }) {
-  const queryClient = useQueryClient()
-  const goBack = useGoBack('/income')
-  const [values, setValues] = useState(() => incomeValuesFrom(income))
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-
-  const afterChange = async () => {
-    await refreshMoney(queryClient)
-    goBack()
-  }
-  const save = useMutation({ mutationFn: editIncome, onSuccess: afterChange })
-  const remove = useMutation({
-    mutationFn: removeIncome,
-    onSuccess: afterChange,
-  })
-
-  return (
-    <>
-      <BackHeader title="Edit income" onBack={goBack} />
-      <IncomeForm
-        values={values}
-        onChange={(next) => {
-          setValues(next)
-          setConfirmingDelete(false)
-        }}
-        onSubmit={(input) => save.mutate({ data: { ...input, id: income.id } })}
-        todayKey={toDateKey(Date.now())}
-        isSubmitting={save.isPending}
-        submitLabel="Save changes"
-        serverError={(save.error ?? remove.error)?.message}
-        secondaryAction={
-          <Button
-            type="button"
-            variant={confirmingDelete ? 'destructive' : 'outline'}
-            size="lg"
-            className="h-12"
-            disabled={remove.isPending}
-            onClick={() => {
-              if (confirmingDelete) {
-                remove.mutate({ data: { id: income.id } })
-              } else {
-                setConfirmingDelete(true)
-              }
-            }}
-          >
-            <Trash2 />
-            {confirmingDelete ? 'Tap again to delete' : 'Delete'}
-          </Button>
-        }
-      />
-    </>
-  )
+  const { data: entry } = useSuspenseQuery(entryQuery({ source: 'income', id }))
+  if (!entry) return null
+  return <EditEntry key={entry.id} entry={entry} />
 }

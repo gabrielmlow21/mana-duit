@@ -1,119 +1,109 @@
-import { useEffect, useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { useCallback, useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
 import {
   useMutation,
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { CircleCheck } from 'lucide-react'
+import { useStore } from 'react-redux'
 import { categoriesQuery } from '#/lib/categories.functions'
-import { addTransaction, removeTransaction } from '#/lib/transactions.functions'
-import type { Transaction } from '#/lib/transactions.functions'
-import { emptyFormValues } from '#/lib/transaction-form'
+import { addEntry, lastSalaryQuery } from '#/lib/entries.functions'
+import type { Entry } from '#/lib/entries.functions'
+import type { EntryFormValues } from '#/lib/entry-form'
 import { formatRinggit } from '#/lib/money'
 import { refreshMoney } from '#/lib/refresh'
-import { TransactionForm } from '#/components/transaction-form'
+import { useAppDispatch, useAppSelector } from '#/store'
+import type { RootState } from '#/store'
+import { addDraftChanged, entrySaved } from '#/store/ui-slice'
+import { EntryForm } from '#/components/entry-form'
+import { PageHeader } from '#/components/page-header'
+import { SavedNotice } from '#/components/saved-notice'
 import { Button } from '#/components/ui/button'
 
 export const Route = createFileRoute('/_app/add')({
   head: () => ({ meta: [{ title: 'Add · Mana Duit?' }] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(categoriesQuery),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(categoriesQuery),
+      context.queryClient.ensureQueryData(lastSalaryQuery),
+    ]),
   component: AddPage,
 })
 
+const incomeName = { salary: '💼 Salary', other: '🎁 Other income' } as const
+
+/** "RM12.50 · 🍜 Food & Drinks", for the Saved notice. */
+function summarise(entry: Entry) {
+  const amount = `${entry.kind === 'expense' ? '' : '+'}${formatRinggit(entry.amountSen)}`
+  const what =
+    entry.kind === 'salary' || entry.kind === 'other'
+      ? incomeName[entry.kind]
+      : `${entry.category?.emoji ?? ''} ${entry.category?.name ?? ''}`
+  return `${amount} · ${what}`
+}
+
 function AddPage() {
   const { data: categories } = useSuspenseQuery(categoriesQuery)
+  const { data: lastSalarySen } = useSuspenseQuery(lastSalaryQuery)
   const queryClient = useQueryClient()
-  const [values, setValues] = useState(emptyFormValues)
-  // One id per entry, so a double tap or retry can't save it twice.
-  const [clientId, setClientId] = useState(() => crypto.randomUUID())
-  const [saved, setSaved] = useState<Transaction | null>(null)
-  const [undone, setUndone] = useState(false)
+  const dispatch = useAppDispatch()
+  // Read once per form: the draft survives leaving the page and coming back.
+  const store = useStore<RootState>()
+  const clientId = useAppSelector((s) => s.ui.addClientId)
+  // A new key after each save starts a fresh, empty form.
+  const [formKey, setFormKey] = useState(0)
 
   const add = useMutation({
-    mutationFn: addTransaction,
-    onSuccess: async (transaction) => {
-      setSaved(transaction)
-      setUndone(false)
-      setValues(emptyFormValues())
-      setClientId(crypto.randomUUID())
+    mutationFn: addEntry,
+    onSuccess: async (entry) => {
+      dispatch(
+        entrySaved({
+          source: entry.source,
+          id: entry.id,
+          summary: summarise(entry),
+        }),
+      )
+      setFormKey((k) => k + 1)
       await refreshMoney(queryClient)
     },
   })
 
-  // The "Saved" notice floats over the page (so the keypad doesn't jump) and
-  // fades after a few seconds, which is also the window to undo.
-  useEffect(() => {
-    if (!saved) return
-    const timer = setTimeout(() => setSaved(null), undone ? 2500 : 6000)
-    return () => clearTimeout(timer)
-  }, [saved, undone])
-
-  const undo = useMutation({
-    mutationFn: removeTransaction,
-    onSuccess: async () => {
-      setUndone(true)
-      await refreshMoney(queryClient)
-    },
-  })
-
-  const banner = add.error ? (
-    <p
-      role="alert"
-      className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
-    >
-      Couldn't save: {add.error.message}. Your entry is still here, try again.
-    </p>
-  ) : null
-
-  const notice = saved && (
-    <div
-      role="status"
-      className="fixed inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-30 mx-auto flex max-w-md animate-in items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm shadow-lg fade-in slide-in-from-top-2"
-    >
-      <CircleCheck className="size-4 shrink-0 text-pace-ok" />
-      <span className="min-w-0 flex-1 truncate">
-        {undone ? 'Removed ' : 'Saved '}
-        {saved.kind === 'paid_back' && '+'}
-        {formatRinggit(saved.amountSen)} · {saved.category.emoji}{' '}
-        {saved.category.name}
-      </span>
-      {!undone && (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            disabled={undo.isPending}
-            onClick={() => undo.mutate({ data: { id: saved.id } })}
-          >
-            Undo
-          </Button>
-          <Button asChild variant="ghost" size="xs">
-            <Link to="/transactions/$id" params={{ id: saved.id }}>
-              Edit
-            </Link>
-          </Button>
-        </>
-      )}
-    </div>
+  const saveDraft = useCallback(
+    (values: EntryFormValues) => dispatch(addDraftChanged(values)),
+    [dispatch],
   )
 
   return (
     <>
-      <h1 className="sr-only">Add</h1>
-      {notice}
-      <TransactionForm
+      <PageHeader title="Add" className="mb-1" />
+      <SavedNotice />
+      <EntryForm
+        key={formKey}
+        label="Add"
         categories={categories}
-        values={values}
-        onChange={(next) => {
-          setValues(next)
-          if (add.error) add.reset()
+        defaultValues={store.getState().ui.addDraft}
+        onValuesChange={saveDraft}
+        lastSalarySen={lastSalarySen}
+        repeatMode={{ type: 'optional' }}
+        autoFocusAmount
+        onSubmit={(input) => {
+          if (!add.isPending) add.mutate({ data: { ...input, clientId } })
         }}
-        onSubmit={(input) => add.mutate({ data: { ...input, clientId } })}
-        isSubmitting={add.isPending}
-        submitLabel="Save"
-        banner={banner}
+        error={
+          add.error
+            ? `Couldn’t save: ${add.error.message}. Your entry is still here, try again.`
+            : null
+        }
+        footer={
+          <Button
+            type="submit"
+            size="save"
+            className="w-full sm:w-auto"
+            disabled={add.isPending}
+          >
+            {add.isPending ? 'Saving…' : 'Save'}
+          </Button>
+        }
       />
     </>
   )

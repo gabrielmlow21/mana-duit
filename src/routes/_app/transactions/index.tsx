@@ -1,109 +1,239 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import {
-  useSuspenseInfiniteQuery,
-  useSuspenseQuery,
-} from '@tanstack/react-query'
-import { Plus, Search, X } from 'lucide-react'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { z } from 'zod'
 import { categoriesQuery } from '#/lib/categories.functions'
-import { transactionsQuery } from '#/lib/transactions.functions'
-import type { Transaction } from '#/lib/transactions.functions'
-import { formatDayHeading, toDateKey } from '#/lib/dates'
+import { spendingMonthQuery } from '#/lib/entries.functions'
+import {
+  addMonths,
+  formatMonthName,
+  formatMonthYear,
+  formatWeekdayDate,
+  monthOf,
+  toDateKey,
+} from '#/lib/dates'
 import { formatRinggit } from '#/lib/money'
+import { buildMonthChart, filterEntries } from '#/lib/spending'
 import { cn } from '#/lib/utils'
-import { PageHeader } from '#/components/page-header'
-import { TransactionRow } from '#/components/transaction-row'
-import { Button } from '#/components/ui/button'
+import { useAppDispatch, useAppSelector } from '#/store'
+import { dayPicked } from '#/store/ui-slice'
+import { EntryRow } from '#/components/entry-row'
+import { EmptyState, ListGroup, PageHeader } from '#/components/page-header'
+import { SpendingChart } from '#/components/spending-chart'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 
 const searchSchema = z.object({
+  /** "YYYY-MM"; absent means this month. */
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional()
+    .catch(undefined),
   q: z.string().trim().max(100).optional().catch(undefined),
   category: z.string().optional().catch(undefined),
 })
 
+const thisMonth = () => monthOf(toDateKey(Date.now()))
+
 export const Route = createFileRoute('/_app/transactions/')({
   head: () => ({ meta: [{ title: 'Spending · Mana Duit?' }] }),
   validateSearch: searchSchema,
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search }) => ({ month: search.month }),
   loader: ({ context, deps }) =>
     Promise.all([
       context.queryClient.ensureQueryData(categoriesQuery),
-      context.queryClient.ensureInfiniteQueryData(
-        transactionsQuery({
-          q: deps.q || undefined,
-          categoryId: deps.category,
-        }),
+      context.queryClient.ensureQueryData(
+        spendingMonthQuery(deps.month ?? thisMonth()),
       ),
     ]),
   component: SpendingPage,
 })
 
 function SpendingPage() {
-  const { q, category } = Route.useSearch()
+  const search = Route.useSearch()
   const { data: categories } = useSuspenseQuery(categoriesQuery)
-  const list = useSuspenseInfiniteQuery(
-    transactionsQuery({ q: q || undefined, categoryId: category }),
+  const { data } = useSuspenseQuery(
+    spendingMonthQuery(search.month ?? thisMonth()),
   )
-  const rows = list.data.pages.flatMap((p) => p.rows)
-  const days = groupByDay(rows)
-  const todayKey = toDateKey(Date.now())
-  const isFiltered = Boolean(q || category)
+  const dispatch = useAppDispatch()
+  const storedDay = useAppSelector((s) => s.ui.pickedDay)
+
+  const { month, todayKey, firstMonth } = data
+  const currentMonth = monthOf(todayKey)
+  const pickedDay = storedDay && monthOf(storedDay) === month ? storedDay : null
+  const byCategory = filterEntries(data.entries, {
+    categoryId: search.category,
+  })
+  const chart = buildMonthChart(byCategory, month, todayKey)
+  const rows = filterEntries(byCategory, { q: search.q, day: pickedDay })
+  const previousMonth = month > firstMonth ? addMonths(month, -1) : null
+  const nextMonth = month < currentMonth ? addMonths(month, 1) : null
+  const monthSearch = (m: string) => (prev: typeof search) => ({
+    ...prev,
+    month: m === currentMonth ? undefined : m,
+  })
 
   return (
     <>
       <PageHeader title="Spending" />
 
-      <div className="sticky top-0 z-10 -mx-4 space-y-3 bg-background/95 px-4 pt-1 pb-3 backdrop-blur">
-        <SearchBox initial={q ?? ''} />
-        <CategoryFilter categories={categories} selectedId={category} />
+      <SpendingChart
+        title={formatMonthYear(month)}
+        total={`${formatRinggit(chart.totalSen)} spent ${month === currentMonth ? 'this month' : `in ${formatMonthName(month)}`}`}
+        chart={chart}
+        todayKey={todayKey}
+        pickedDay={pickedDay}
+        onPick={(key) => dispatch(dayPicked(key))}
+        previous={
+          <MonthStep
+            label="Previous month"
+            search={previousMonth ? monthSearch(previousMonth) : null}
+          >
+            <ChevronLeft />
+          </MonthStep>
+        }
+        next={
+          <MonthStep
+            label="Next month"
+            search={nextMonth ? monthSearch(nextMonth) : null}
+          >
+            <ChevronRight />
+          </MonthStep>
+        }
+      />
+
+      <div className="flex flex-col gap-3 pt-1 pb-3">
+        <SearchBox initial={search.q ?? ''} />
+        <CategoryChips categories={categories} selectedId={search.category} />
       </div>
 
-      {days.length === 0 ? (
-        <EmptyState isFiltered={isFiltered} />
-      ) : (
-        <div className="space-y-6">
-          {days.map((day) => (
-            <section
-              key={day.key}
-              aria-label={formatDayHeading(day.key, todayKey)}
-            >
-              <h2 className="mb-1 flex justify-between px-1 text-xs font-medium text-muted-foreground">
-                <span>{formatDayHeading(day.key, todayKey)}</span>
-                <span
-                  className={cn(
-                    'tabular-nums',
-                    day.netSen < 0 && 'text-pace-ok',
-                  )}
-                >
-                  {day.netSen < 0
-                    ? `+${formatRinggit(-day.netSen)}`
-                    : formatRinggit(day.netSen)}
-                </span>
-              </h2>
-              <ul className="divide-y rounded-xl border">
-                {day.rows.map((t) => (
-                  <li key={t.id}>
-                    <TransactionRow transaction={t} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+      {pickedDay && (
+        <DayHeader
+          day={pickedDay}
+          chart={chart}
+          count={rows.length}
+          onClear={() => dispatch(dayPicked(null))}
+        />
       )}
 
-      {list.hasNextPage && (
-        <Button
-          variant="outline"
-          className="mt-6 w-full"
-          disabled={list.isFetchingNextPage}
-          onClick={() => list.fetchNextPage()}
+      {rows.length === 0 ? (
+        <EmptyState>
+          {data.entries.length === 0 ? (
+            <>
+              <p>Nothing logged in {formatMonthName(month)}.</p>
+              {month === currentMonth && (
+                <Link to="/add" className={buttonVariants({ size: 'sm' })}>
+                  <Plus />
+                  Add spending
+                </Link>
+              )}
+            </>
+          ) : (
+            'Nothing matches. Try another search, category or day.'
+          )}
+        </EmptyState>
+      ) : (
+        <ListGroup
+          label={
+            pickedDay
+              ? `Spending on ${formatWeekdayDate(pickedDay)}`
+              : 'All spending'
+          }
         >
-          {list.isFetchingNextPage ? 'Loading…' : 'Show older'}
-        </Button>
+          {rows.map((entry) => (
+            <li key={entry.id}>
+              <EntryRow entry={entry} todayKey={todayKey} />
+            </li>
+          ))}
+        </ListGroup>
+      )}
+
+      {!pickedDay && data.entries.length > 0 && (
+        <div className="mt-3 flex items-center justify-between gap-3 px-1 text-xs text-muted-foreground">
+          <span>
+            That’s everything in {formatMonthName(month)} · {rows.length}{' '}
+            {rows.length === 1 ? 'entry' : 'entries'}
+          </span>
+          {previousMonth && (
+            <Link
+              from={Route.fullPath}
+              search={monthSearch(previousMonth)}
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            >
+              <ChevronLeft />
+              See {formatMonthName(previousMonth)}
+            </Link>
+          )}
+        </div>
       )}
     </>
+  )
+}
+
+function MonthStep({
+  label,
+  search,
+  children,
+}: {
+  label: string
+  search:
+    | ((prev: z.infer<typeof searchSchema>) => z.infer<typeof searchSchema>)
+    | null
+  children: React.ReactNode
+}) {
+  if (!search) {
+    return (
+      <Button variant="ghost" size="icon-sm" disabled aria-label={label}>
+        {children}
+      </Button>
+    )
+  }
+  return (
+    <Link
+      from={Route.fullPath}
+      search={search}
+      aria-label={label}
+      className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
+    >
+      {children}
+    </Link>
+  )
+}
+
+function DayHeader({
+  day,
+  chart,
+  count,
+  onClear,
+}: {
+  day: string
+  chart: ReturnType<typeof buildMonthChart>
+  count: number
+  onClear: () => void
+}) {
+  const totals = chart.days.find((d) => d.key === day)
+  const parts = [
+    `${count} ${count === 1 ? 'entry' : 'entries'}`,
+    `${formatRinggit(totals?.spentSen ?? 0)} spent`,
+    totals && totals.pendingSen > 0
+      ? `${formatRinggit(totals.pendingSen)} to confirm`
+      : null,
+  ].filter(Boolean)
+  return (
+    <div className="mb-2 flex items-center justify-between gap-3 px-1">
+      <div>
+        <b className="block text-sm font-medium">{formatWeekdayDate(day)}</b>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {parts.join(' · ')}
+        </span>
+      </div>
+      <Button variant="ghost" size="sm" onClick={onClear}>
+        <X />
+        Show all
+      </Button>
+    </div>
   )
 }
 
@@ -120,28 +250,31 @@ function SearchBox({ initial }: { initial: string }) {
         search: (prev) => ({ ...prev, q: trimmed || undefined }),
         replace: true,
       })
-    }, 300)
+    }, 250)
     return () => clearTimeout(timer)
   }, [text, initial, navigate])
 
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Search
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+      />
       <Input
         type="search"
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Search notes and items"
-        aria-label="Search notes and items"
-        className="h-10 pr-9 pl-9"
+        onValueChange={setText}
+        placeholder="Search notes"
+        aria-label="Search notes"
         enterKeyHint="search"
+        className="h-10 pr-9 pl-9"
       />
       {text && (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => setText('')}
-          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+          className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground"
         >
           <X className="size-4" />
         </button>
@@ -150,7 +283,7 @@ function SearchBox({ initial }: { initial: string }) {
   )
 }
 
-function CategoryFilter({
+function CategoryChips({
   categories,
   selectedId,
 }: {
@@ -172,6 +305,7 @@ function CategoryFilter({
         search={(prev) => ({ ...prev, category: undefined })}
         replace
         className={chip(!selectedId)}
+        aria-pressed={!selectedId}
       >
         All
       </Link>
@@ -195,44 +329,4 @@ function CategoryFilter({
       ))}
     </div>
   )
-}
-
-function EmptyState({ isFiltered }: { isFiltered: boolean }) {
-  return (
-    <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-      {isFiltered ? (
-        'Nothing matches. Try another search or category.'
-      ) : (
-        <div className="space-y-3">
-          <p>Nothing logged yet.</p>
-          <Button asChild size="sm">
-            <Link to="/add">
-              <Plus />
-              Add your first spending
-            </Link>
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-type Day = { key: string; rows: Array<Transaction>; netSen: number }
-
-/** Rows are newest first, so consecutive rows with the same day go together. */
-function groupByDay(rows: Array<Transaction>): Array<Day> {
-  const days: Array<Day> = []
-  for (const t of rows) {
-    const key = toDateKey(t.occurredAt)
-    let day = days.at(-1)
-    if (day?.key !== key) {
-      day = { key, rows: [], netSen: 0 }
-      days.push(day)
-    }
-    day.rows.push(t)
-    if (t.status === 'confirmed') {
-      day.netSen += t.kind === 'paid_back' ? -t.amountSen : t.amountSen
-    }
-  }
-  return days
 }

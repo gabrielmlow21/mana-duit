@@ -118,3 +118,82 @@ const timeFormatter = new Intl.DateTimeFormat('en-MY', {
 export function formatTime(ms: number): string {
   return timeFormatter.format(ms).replace(/\s+/g, ' ').toLowerCase()
 }
+
+// --- Months ("YYYY-MM") for the Spending chart ---
+
+/** "YYYY-MM-DD" → "YYYY-MM". */
+export function monthOf(key: string): string {
+  return key.slice(0, 7)
+}
+
+/** A "YYYY-MM" key moved by a number of months. */
+export function addMonths(month: string, by: number): string {
+  const index =
+    Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + by
+  const year = Math.floor(index / 12)
+  return `${year}-${String((index % 12) + 1).padStart(2, '0')}`
+}
+
+/** Every day of a month as "YYYY-MM-DD" keys. */
+export function daysOfMonth(month: string): Array<string> {
+  const year = Number(month.slice(0, 4))
+  const count = new Date(
+    Date.UTC(year, Number(month.slice(5, 7)), 0),
+  ).getUTCDate()
+  return Array.from(
+    { length: count },
+    (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`,
+  )
+}
+
+const monthNameFormatter = new Intl.DateTimeFormat('en-MY', {
+  timeZone: 'UTC',
+  month: 'long',
+})
+const monthYearFormatter = new Intl.DateTimeFormat('en-MY', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** "November". */
+export function formatMonthName(month: string): string {
+  return monthNameFormatter.format(new Date(`${month}-01T00:00:00Z`))
+}
+
+/** "November 2026". */
+export function formatMonthYear(month: string): string {
+  return monthYearFormatter.format(new Date(`${month}-01T00:00:00Z`))
+}
+
+/**
+ * The label on the When button: "Today, 26 Nov" when it's now, "Today,
+ * 8:12 am" or "8 Nov, 4:40 pm" for a set time, and the day alone for income.
+ */
+export function formatWhen(
+  ms: number | null,
+  now: number,
+  dateOnly: boolean,
+): string {
+  const todayKey = toDateKey(now)
+  const key = toDateKey(ms ?? now)
+  const day = formatShortDate(key, todayKey)
+  const relative =
+    key === todayKey
+      ? 'Today'
+      : key === previousDateKey(todayKey)
+        ? 'Yesterday'
+        : null
+  if (ms === null || dateOnly) return relative ? `${relative}, ${day}` : day
+  return `${relative ?? day}, ${formatTime(ms)}`
+}
+
+/** "Wed, 25 Nov" (no "Today", no year). */
+export function formatWeekdayDate(key: string): string {
+  return dayFormatter.format(new Date(`${key}T00:00:00Z`))
+}
+
+/** Noon (Malaysia time) on a day: where date-only entries like income sit. */
+export function noonOf(key: string): number {
+  return startOfDayMs(key) + 12 * 60 * 60 * 1000
+}

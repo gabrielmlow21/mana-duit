@@ -13,4 +13,5 @@ export const DEFAULT_CATEGORIES = [
   { emoji: '💸', name: 'Transfers & Others' },
 ] as const
 
-export const DEFAULT_PAYDAY_DAY = 25
+// 1 = calendar months.
+export const DEFAULT_CYCLE_START_DAY = 1

@@ -3,8 +3,11 @@
   "name": "mana-duit",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry",
+  // Our entry: TanStack Start for requests, plus the daily cron.
+  "main": "src/server.ts",
   "observability": { "enabled": true },
+  // Posts repeating entries that are due: 16:05 UTC is 00:05 in Malaysia.
+  "triggers": { "crons": ["5 16 * * *"] },
   // The live address. Local dev overrides it from .dev.vars.
   "vars": { "BETTER_AUTH_URL": "https://mana-duit.mana-duit.workers.dev" },
   "d1_databases": [

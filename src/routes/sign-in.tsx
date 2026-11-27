@@ -5,12 +5,16 @@ import {
   redirect,
   useRouter,
 } from '@tanstack/react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 import { authClient } from '#/lib/auth-client'
 import { fetchSignUpOpen } from '#/lib/accounts.functions'
 import { fetchSessionUser } from '#/lib/session.functions'
+import { AuthShell } from '#/components/auth-shell'
 import { Button } from '#/components/ui/button'
+import { Field } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
-import { Label } from '#/components/ui/label'
 
 export const Route = createFileRoute('/sign-in')({
   beforeLoad: async () => {
@@ -21,21 +25,27 @@ export const Route = createFileRoute('/sign-in')({
   component: SignInPage,
 })
 
+const signInSchema = z.object({
+  email: z.string().trim().min(1, 'Enter your email'),
+  password: z.string().min(1, 'Enter your password'),
+})
+
 function SignInPage() {
   const signUpOpen = Route.useLoaderData()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
-  const [isPending, setIsPending] = useState(false)
+  const form = useForm({
+    defaultValues: { email: '', password: '' },
+    resolver: zodResolver(signInSchema),
+  })
+  const { errors, isSubmitting } = form.formState
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    setIsPending(true)
+  const onSubmit = form.handleSubmit(async ({ email, password }) => {
     setError(null)
     try {
       const { error: signInError } = await authClient.signIn.email({
-        email: String(form.get('email')),
-        password: String(form.get('password')),
+        email,
+        password,
         rememberMe: true,
       })
       if (signInError) {
@@ -50,59 +60,43 @@ function SignInPage() {
       await router.navigate({ to: '/' })
     } catch {
       setError('Could not reach the server. Check your connection.')
-    } finally {
-      setIsPending(false)
     }
-  }
+  })
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 pb-[env(safe-area-inset-bottom)]">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-5">
-        <div className="space-y-2 text-center">
-          <img
-            src="/icons/icon-192.png"
-            alt=""
-            className="mx-auto size-16 rounded-2xl"
-          />
-          <h1 className="text-2xl font-bold tracking-tight">Mana Duit?</h1>
-          <p className="text-sm text-muted-foreground">
-            Sign in to see where your money went.
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+    <AuthShell
+      title="Mana Duit?"
+      subtitle="Sign in to see where your money went."
+    >
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+        <Field label="Email" error={errors.email?.message}>
           <Input
-            id="email"
-            name="email"
+            {...form.register('email')}
             type="email"
             autoComplete="email"
             autoCapitalize="none"
-            required
           />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+        </Field>
+        <Field label="Password" error={errors.password?.message}>
           <Input
-            id="password"
-            name="password"
+            {...form.register('password')}
             type="password"
             autoComplete="current-password"
-            required
           />
-        </div>
-
+        </Field>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
-
-        <Button type="submit" size="lg" className="w-full" disabled={isPending}>
-          {isPending ? 'Signing in…' : 'Sign in'}
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Signing in…' : 'Sign in'}
         </Button>
-
         {signUpOpen && (
           <p className="text-center text-sm text-muted-foreground">
             Have an invite code?{' '}
@@ -115,6 +109,6 @@ function SignInPage() {
           </p>
         )}
       </form>
-    </main>
+    </AuthShell>
   )
 }

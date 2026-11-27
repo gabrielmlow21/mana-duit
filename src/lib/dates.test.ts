@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   addDays,
+  addMonths,
+  daysOfMonth,
+  formatMonthName,
+  formatMonthYear,
+  formatWhen,
+  monthOf,
   dayInMonth,
   daysBetween,
   formatDayHeading,
@@ -104,5 +110,43 @@ describe('date key helpers', () => {
   it('formats short dates, with the year only when it differs', () => {
     expect(formatShortDate('2026-10-27', '2026-11-17')).toBe('27 Oct')
     expect(formatShortDate('2025-10-27', '2026-11-17')).toBe('27 Oct 2025')
+  })
+})
+
+describe('months', () => {
+  it('moves across years', () => {
+    expect(addMonths('2026-11', 2)).toBe('2027-01')
+    expect(addMonths('2026-01', -1)).toBe('2025-12')
+  })
+
+  it('lists the days of a month', () => {
+    expect(daysOfMonth('2026-02')).toHaveLength(28)
+    expect(daysOfMonth('2026-11').at(-1)).toBe('2026-11-30')
+    expect(monthOf('2026-11-26')).toBe('2026-11')
+  })
+
+  it('names months', () => {
+    expect(formatMonthName('2026-11')).toBe('November')
+    expect(formatMonthYear('2026-11')).toBe('November 2026')
+  })
+})
+
+describe('formatWhen', () => {
+  const now = Date.parse('2026-11-26T10:00:00+08:00')
+
+  it('shows the day for "now" and for income', () => {
+    expect(formatWhen(null, now, false)).toBe('Today, 26 Nov')
+    expect(formatWhen(Date.parse('2026-11-25T12:00:00+08:00'), now, true)).toBe(
+      'Yesterday, 25 Nov',
+    )
+  })
+
+  it('shows the time for a set time', () => {
+    expect(
+      formatWhen(Date.parse('2026-11-26T08:12:00+08:00'), now, false),
+    ).toBe('Today, 8:12 am')
+    expect(
+      formatWhen(Date.parse('2026-11-08T16:40:00+08:00'), now, false),
+    ).toBe('8 Nov, 4:40 pm')
   })
 })

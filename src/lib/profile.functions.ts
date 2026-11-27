@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { queryOptions } from '@tanstack/react-query'
-import { z } from 'zod'
 import { authMiddleware } from './auth.middleware'
-import { getProfile, setPaydayDay } from './profile.server'
+import { getProfile, setCycleSettings } from './profile.server'
+import { cycleSettingsInput } from './profile.schema'
 
 export type { Profile } from './profile.server'
 
@@ -10,10 +10,10 @@ export const fetchProfile = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
   .handler(({ context }) => getProfile(context.user.id))
 
-export const updatePaydayDay = createServerFn({ method: 'POST' })
+export const updateCycleSettings = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
-  .validator(z.object({ paydayDay: z.number().int().min(1).max(31) }))
-  .handler(({ context, data }) => setPaydayDay(context.user.id, data.paydayDay))
+  .validator(cycleSettingsInput)
+  .handler(({ context, data }) => setCycleSettings(context.user.id, data))
 
 export const profileQuery = queryOptions({
   queryKey: ['profile'],

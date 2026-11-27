@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 
 /** Goes back in history, or to `fallback` when the page was opened directly. */
-export function useGoBack(fallback: '/' | '/transactions' | '/income') {
+export function useGoBack(fallback: '/' | '/transactions' | '/recurring') {
   const router = useRouter()
   const canGoBack = useCanGoBack()
   return () =>
