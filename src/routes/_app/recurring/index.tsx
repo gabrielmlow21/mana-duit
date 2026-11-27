@@ -46,9 +46,6 @@ function RecurringPage() {
         <div className="flex flex-col gap-6">
           <RuleSection title="Money in" rules={moneyIn} todayKey={todayKey} />
           <RuleSection title="Money out" rules={moneyOut} todayKey={todayKey} />
-          <Hint className="-mt-3 px-1">
-            To add one, use Add and set “Repeat”.
-          </Hint>
         </div>
       )}
     </>

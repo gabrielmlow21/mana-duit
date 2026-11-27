@@ -77,11 +77,7 @@ function SettingsPage() {
           </CardContent>
         </Card>
 
-        <p className="mt-2 text-sm text-muted-foreground">
-          CSV export arrives in a later step.
-        </p>
-
-        <Card className="mt-4">
+        <Card>
           <CardHeader>
             <CardTitle>{user.name}</CardTitle>
             <CardDescription>{user.email}</CardDescription>
@@ -213,7 +209,6 @@ function CycleCard() {
           <Field
             label="Amount for each cycle"
             error={form.formState.errors.amount?.message}
-            hint="What the dashboard bar measures your spending against. Leave empty to use the income you add in that cycle."
           >
             <div className="relative max-w-60">
               <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-lg text-muted-foreground">
