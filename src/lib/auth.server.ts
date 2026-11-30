@@ -27,7 +27,10 @@ function createAuth() {
       // Long-lived so the home-screen app stays signed in.
       expiresIn: 90 * DAY,
       updateAge: DAY,
-      cookieCache: { enabled: true, maxAge: 5 * 60 },
+      // No cookie cache: every request checks the session in the database,
+      // so a signed-out or removed session stops working at once rather
+      // than after the cache runs out. Cheap with two people.
+      cookieCache: { enabled: false },
     },
     plugins: [tanstackStartCookies()],
   })
