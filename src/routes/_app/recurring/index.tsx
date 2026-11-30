@@ -11,7 +11,6 @@ import {
   PageHeader,
   SectionTitle,
 } from '#/components/page-header'
-import { Hint } from '#/components/ui/field'
 
 export const Route = createFileRoute('/_app/recurring/')({
   head: () => ({ meta: [{ title: 'Recurring · Mana Duit?' }] }),
