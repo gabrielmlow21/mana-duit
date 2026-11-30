@@ -68,6 +68,11 @@ export const uiSlice = createSlice({
       state.pickedDay =
         state.pickedDay === action.payload ? null : action.payload
     },
+    /** Signed out: forget the draft and the Saved notice, so the next
+     * person on this device sees none of it. */
+    signedOut() {
+      return initialUiState()
+    },
   },
 })
 
@@ -79,4 +84,5 @@ export const {
   entryUndone,
   noticeDismissed,
   dayPicked,
+  signedOut,
 } = uiSlice.actions

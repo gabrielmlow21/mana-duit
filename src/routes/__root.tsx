@@ -9,6 +9,8 @@ import appCss from '../styles.css?url'
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
+  /** Go to sign-in and forget this person's data (see src/router.tsx). */
+  leaveForSignIn: () => Promise<void>
 }>()({
   head: () => ({
     meta: [

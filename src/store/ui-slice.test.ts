@@ -8,6 +8,7 @@ import {
   initialUiState,
   menuClosed,
   menuToggled,
+  signedOut,
   uiSlice,
 } from './ui-slice'
 
@@ -41,5 +42,23 @@ describe('ui slice', () => {
     expect(picked.pickedDay).toBe('2026-11-25')
     expect(reduce(picked, dayPicked('2026-11-25')).pickedDay).toBeNull()
     expect(reduce(picked, dayPicked(null)).pickedDay).toBeNull()
+  })
+
+  it('forgets everything on sign-out', () => {
+    let state = reduce(
+      initialUiState(),
+      addDraftChanged({ ...emptyEntryValues(), amount: '9.90' }),
+    )
+    state = reduce(
+      state,
+      entrySaved({ source: 'transaction', id: 't1', summary: 'RM9.90' }),
+    )
+    state = reduce(state, dayPicked('2026-11-25'))
+
+    const out = reduce(state, signedOut())
+    expect(out.addDraft).toEqual(emptyEntryValues())
+    expect(out.saved).toBeNull()
+    expect(out.pickedDay).toBeNull()
+    expect(out.addClientId).not.toBe(state.addClientId)
   })
 })

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import {
   useMutation,
   useQueryClient,
@@ -39,16 +39,16 @@ export const Route = createFileRoute('/_app/settings')({
 })
 
 function SettingsPage() {
-  const { user } = Route.useRouteContext()
+  const { user, leaveForSignIn } = Route.useRouteContext()
   const { data: categories } = useSuspenseQuery(categoriesQuery)
-  const router = useRouter()
   const [isSigningOut, setIsSigningOut] = useState(false)
 
   async function signOut() {
     setIsSigningOut(true)
     await authClient.signOut()
-    await router.invalidate()
-    await router.navigate({ to: '/sign-in' })
+    // Also clears the cached data and the Add draft, so the next person to
+    // sign in on this device sees none of it.
+    await leaveForSignIn()
   }
 
   return (
