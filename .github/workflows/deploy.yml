@@ -28,6 +28,19 @@ jobs:
 
       - run: npm ci
 
+      # Both generated files are gitignored. `wrangler types` takes secret
+      # names from .dev.vars, so it reads the example's (empty) keys here;
+      # the copy is removed before anything is built or deployed.
+      - name: Generate Worker types
+        run: |
+          cp .dev.vars.example .dev.vars
+          npx wrangler types
+          rm .dev.vars
+
+      # The build writes src/routeTree.gen.ts, which typecheck needs.
+      - name: Build
+        run: npm run build
+
       - name: Check
         run: |
           npm run lint
