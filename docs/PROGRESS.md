@@ -2,13 +2,14 @@
 
 Where the build stands, so a new session can pick up without the old conversation. Update this at the end of each working session. The full plan is in [PLAN.md](PLAN.md); the story behind it is in [JOURNEY.md](JOURNEY.md).
 
-_Last updated: 27 Nov 2026._
+_Last updated: 30 Nov 2026._
 
 ## Where we are
 
-- **Redesign built (27 Nov 2026), on branch `feat/redesign`, not committed yet, not deployed.** Built from the approved desktop screens on the canvas and the design system tokens. Gabriel asked for a new stack and chose (27 Nov): migrate everything; Redux holds UI state only; desktop screens now, mobile designed later; the whole canvas including the data changes.
+- **Deploys (27 Nov 2026):** the redesign is committed, fast-forwarded into `main` and deployed; migration `0003` is applied to the live database (a backup was exported first). The code is on GitHub (public repo `gabrielmlow21/mana-duit`). `.github/workflows/deploy.yml` deploys every push to `main` once the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set; they aren't set yet, and the workflow hasn't run.
+- **Redesign built (27 Nov 2026), on branch `feat/redesign`.** Built from the approved desktop screens on the canvas and the design system tokens. Gabriel asked for a new stack and chose (27 Nov): migrate everything; Redux holds UI state only; desktop screens now, mobile designed later; the whole canvas including the data changes.
   - Stack: Base UI replaces shadcn/Radix (`src/components/ui/`), React Hook Form replaces the hand-rolled form state (TanStack Form was installed but unused, now removed), Redux Toolkit for UI state (`src/store/`), Storybook 10 (`npm run storybook`, 21 stories, telemetry off).
-  - Migration `0003_cycle_and_recurring` (hand-written for D1): `payday_day` → `cycle_start_day` (everyone moves to calendar months) + `cycle_amount_sen`; `recurring_rules` replaced (kind, every + unit, next_due_on; the old table was empty); `incomes` gets status, recurring_rule_id, client_id. Applied locally only; **not applied to the live database**.
+  - Migration `0003_cycle_and_recurring` (hand-written for D1): `payday_day` → `cycle_start_day` (everyone moves to calendar months) + `cycle_amount_sen`; `recurring_rules` replaced (kind, every + unit, next_due_on; the old table was empty); `incomes` gets status, recurring_rule_id, client_id. Applied locally and to the live database.
   - Screens: dashboard (spent card with cycle picker, by category, recent including income), Add (Spent / Received, From, Repeat with custom), Edit entry for spending and income (`/transactions/$id`, `/income/$id`), Spending (month chart, day pick, flat list, month footer), Recurring + rule editor (`/recurring/$id`), Settings (cycle card), sign-in, sign-up. `/income` (Add income) is gone.
   - Repeats: the cron is in `src/server.ts` (wrangler `main` now points there; `triggers.crons` = 16:05 UTC). The dashboard also posts anything due when it loads.
   - Not in the designs, so decided while building (worth a look): saving a "To confirm" entry confirms it (with a hint on Edit entry); an entry posted by a rule shows "Repeats · edit on Recurring" instead of the Repeat tick; the rule editor's date is the next occurrence; income shows in Recent and opens Edit entry, but there's no list of past income anywhere else.
@@ -22,7 +23,7 @@ _Last updated: 27 Nov 2026._
   - `BETTER_AUTH_URL` is a plain var in `wrangler.jsonc`.
   - Accounts are created on `/sign-up` with the invite code (name, email, password, confirm password, invite code). better-auth's own sign-up stays disabled.
   - Checked live: signed-out pages redirect to sign-in, a wrong password is refused, better-auth sign-up is refused, the manifest opens on `/add`, the sign-up page shows the confirm-password field.
-  - **No accounts exist on the live site yet.**
+  - **One account exists on the live site (30 Nov 2026).** XH hasn't signed up yet.
 
 - **Design system (26 Nov 2026):** a Claude Design System artifact built from the code: https://claude.ai/artifact/49ytiwHpYMuAedy1zA9PS7 (private to Gabriel). It holds the `src/styles.css` tokens (light + dark), the type scale, spacing, radii, shadows and control sizes from the Tailwind classes, the app icon and the 13 Lucide icons, a brand-book README (voice, money/date formats, colour rules, contrast gaps), and 16 components as static HTML previews (not built from the React code). It's a snapshot: when `src/styles.css` or a component changes, update the artifact too.
 
@@ -41,23 +42,22 @@ _Last updated: 27 Nov 2026._
 
 ## Git
 
-- No remote. Nothing has been pushed anywhere.
-- `main` is at `3fe3cdb` (step 5).
-- `feat/redesign` branches from `feat/invite-signup` and holds the uncommitted redesign.
-- `feat/invite-signup` has three commits not yet on `main`: `078a0ba` (live D1 id + URL), `e4c458e` (invite-code sign-up), `2ec7afd` (confirm password), plus this docs commit. Everything on it is already deployed.
-- Old branches that are fully merged and can be deleted: `feat/auth-shell`, `feat/data-model`, `feat/add-spending`, `feat/dashboard`.
-- `mana-duit-plan.md` (untracked, repo root) is an old draft of the plan, superseded by `docs/PLAN.md`. Never commit it; delete it once Gabriel agrees.
+- Remote: `origin` is the public GitHub repo https://github.com/gabrielmlow21/mana-duit. Everything in it is public, docs included.
+- `main` is at `0dafd64`, pushed, and that commit is what's live (deployed 27 Nov 2026).
+- Old branches that are fully merged into `main` and can be deleted: `feat/auth-shell`, `feat/data-model`, `feat/add-spending`, `feat/dashboard`, `feat/invite-signup`, `feat/redesign`.
+- `mana-duit-plan.md` (repo root) is an old draft of the plan, superseded by `docs/PLAN.md`. It was committed by accident in `0dafd64`, so it's public; delete it once Gabriel agrees (it stays in the history).
+- Commits so far use Gabriel's personal email as the author address, which is public on GitHub. Switching to GitHub's noreply address is Gabriel's call.
 - Rules from Gabriel: show the diff and exact commit message and wait for approval before every commit; pushing, tagging and deploying need approval too; no AI co-author lines.
 
 ## Next steps
 
-1. Review the redesign (diff on `feat/redesign`), then commit it in the proposed pieces. Before deploying: check the live `recurring_rules` table is empty, then `npm run db:migrate:remote`, then `npm run deploy`.
-2. Gabriel and XH each sign up on their phone at `/sign-up`, then add the app to the home screen (iPhone Safari: Share → Add to Home Screen; Samsung Chrome: ⋮ → Add to Home screen / Install app).
+1. Turn on auto-deploy: Gabriel adds the `CLOUDFLARE_API_TOKEN` (Cloudflare's "Edit Cloudflare Workers" template plus D1 edit) and `CLOUDFLARE_ACCOUNT_ID` repository secrets on GitHub, then push `main` and check the first workflow run.
+2. XH signs up on their phone at `/sign-up` (Gabriel already has an account); then both add the app to the home screen (iPhone Safari: Share → Add to Home Screen; Samsung Chrome: ⋮ → Add to Home screen / Install app).
 3. Confirm two users exist on the live database:
    `npx wrangler d1 execute mana-duit --remote --command "select count(*) from user"`
 4. Close sign-up: `npx wrangler secret delete SIGNUP_CODE` (from the `mana-duit` folder).
 5. Check on the real phones (never tested yet): the icon opens on Add, the native date picker opens from the hidden input on iOS, the app stays signed in, light/dark follows the phone.
-6. Merge `feat/invite-signup` into `main`; mark step 6 ✅ in PLAN.md.
+6. Mark step 6 ✅ in PLAN.md.
 7. Design the mobile view on the canvas, then build it.
 8. Step 8: CSV export + backups. Then a 2-week trial on both phones before v2.
 

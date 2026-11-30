@@ -44,7 +44,7 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 - First-time setup: copy `.dev.vars.example` to `.dev.vars` and fill in the secret.
 - Accounts are made on `/sign-up` with the invite code in the `SIGNUP_CODE` secret (12+ characters; unset means sign-up is closed). Set it with `npx wrangler secret put SIGNUP_CODE`, close it with `npx wrangler secret delete SIGNUP_CODE`.
 - `npm run user:create -- --email <email> --name <name> [--remote]` also creates an account. `--reset` instead of `--name` resets a password.
-- Live: https://mana-duit.mana-duit.workers.dev. `npm run deploy` builds and deploys; `npm run db:migrate:remote` applies migrations to the live database.
+- Live: https://mana-duit.mana-duit.workers.dev. A push to `main` on GitHub deploys it: `.github/workflows/deploy.yml` runs lint, typecheck, format check and tests, then applies migrations and deploys (secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). By hand: `npm run db:migrate:remote` applies migrations to the live database, then `npm run deploy` builds and deploys.
 - A local test account's credentials live in `.env.test-user` (gitignored).
 - App icons: edit `scripts/icon/icon.svg`, then run `scripts/icon/build.sh` (macOS).
 
