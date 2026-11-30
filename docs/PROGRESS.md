@@ -6,7 +6,8 @@ _Last updated: 30 Nov 2026._
 
 ## Where we are
 
-- **Deploys (27 Nov 2026):** the redesign is committed, fast-forwarded into `main` and deployed; migration `0003` is applied to the live database (a backup was exported first). The code is on GitHub (public repo `gabrielmlow21/mana-duit`). `.github/workflows/deploy.yml` deploys every push to `main` once the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set; they aren't set yet, and the workflow hasn't run.
+- **Deploys (27 Nov 2026):** the redesign is committed, fast-forwarded into `main` and deployed; migration `0003` is applied to the live database (a backup was exported first). The code is on GitHub (public repo `gabrielmlow21/mana-duit`).
+- **Auto-deploy works (30 Nov 2026):** `.github/workflows/deploy.yml` runs on every push to `main`: install, Worker types, build, lint, typecheck, format check, tests, then D1 migrations and deploy. The repository secrets `CLOUDFLARE_API_TOKEN` (a Cloudflare API token with Workers edit plus D1 edit) and `CLOUDFLARE_ACCOUNT_ID` are set. First good run: `dbc29bf`, deployed 30 Nov 02:53 UTC; checked live afterwards (sign-in loads, signed-out pages redirect to sign-in).
 - **Redesign built (27 Nov 2026), on branch `feat/redesign`.** Built from the approved desktop screens on the canvas and the design system tokens. Gabriel asked for a new stack and chose (27 Nov): migrate everything; Redux holds UI state only; desktop screens now, mobile designed later; the whole canvas including the data changes.
   - Stack: Base UI replaces shadcn/Radix (`src/components/ui/`), React Hook Form replaces the hand-rolled form state (TanStack Form was installed but unused, now removed), Redux Toolkit for UI state (`src/store/`), Storybook 10 (`npm run storybook`, 21 stories, telemetry off).
   - Migration `0003_cycle_and_recurring` (hand-written for D1): `payday_day` → `cycle_start_day` (everyone moves to calendar months) + `cycle_amount_sen`; `recurring_rules` replaced (kind, every + unit, next_due_on; the old table was empty); `incomes` gets status, recurring_rule_id, client_id. Applied locally and to the live database.
@@ -51,7 +52,7 @@ _Last updated: 30 Nov 2026._
 
 ## Next steps
 
-1. Turn on auto-deploy: Gabriel adds the `CLOUDFLARE_API_TOKEN` (Cloudflare's "Edit Cloudflare Workers" template plus D1 edit) and `CLOUDFLARE_ACCOUNT_ID` repository secrets on GitHub, then push `main` and check the first workflow run.
+1. ~~Turn on auto-deploy.~~ Done 30 Nov 2026.
 2. XH signs up on their phone at `/sign-up` (Gabriel already has an account); then both add the app to the home screen (iPhone Safari: Share → Add to Home Screen; Samsung Chrome: ⋮ → Add to Home screen / Install app).
 3. Confirm two users exist on the live database:
    `npx wrangler d1 execute mana-duit --remote --command "select count(*) from user"`
@@ -63,6 +64,9 @@ _Last updated: 30 Nov 2026._
 
 ## Gotchas learned
 
+- **Generated files are missing in CI.** `src/routeTree.gen.ts` and `worker-configuration.d.ts` are gitignored, so a fresh checkout has no route types and no secret names in `Env`, and typecheck fails. The workflow builds first (that writes the route tree) and runs `wrangler types` against a temporary copy of `.dev.vars.example` (that's where it gets the secret names). A new secret needs a key in `.dev.vars.example` too.
+- **Cloudflare's "Edit Cloudflare Workers" token template has no D1 access.** Migrations fail with error 7403 ("not authorized") until the token also gets Account → D1 → Edit.
+- **GitHub repository variables aren't secrets.** The workflow reads `secrets.…`; values saved under Variables aren't seen, and variables aren't hidden in the (public) Actions logs.
 - **A custom Worker entry needs `main` changed too.** TanStack Start picks up `src/server.ts`, but wrangler's `main` pointed at `@tanstack/react-start/server-entry`, which skipped it (no `scheduled` export). `main` is now `src/server.ts`.
 - **Base UI's checkbox and radio are `<span role=…>`**, so a wrapping `<label>` doesn't name them in Chrome's accessibility tree. They get `aria-labelledby` as well.
 - **D1 migrations that rebuild a table** can't use `PRAGMA foreign_keys=OFF` (what drizzle-kit writes); use `PRAGMA defer_foreign_keys = on`. drizzle-kit also stops to ask about renames, so `npm run db:generate -- --custom` and writing the SQL by hand is the way when columns change.

@@ -85,6 +85,11 @@ Key points from building Mana Duit?, kept as raw material for a Medium post abou
 - Repeating entries arrived with it: tick Repeat on Add, and each occurrence shows up as "To confirm" on its day. Testing a bill dated a month back showed this month's copy appearing straight away.
 - Surprises: TanStack Start picked up the custom server file for the cron, but Cloudflare's config still pointed at the default one, so the first build had no cron at all. And Cloudflare's database can't switch off foreign keys during a migration, so the migration was written by hand.
 
+## Open source, and deploying on push (30 Nov)
+
+- The code went on GitHub as a public repo. Before that felt safe, we checked what "public" exposes: no secrets were ever committed (they live in Cloudflare), and the data isn't in the code at all, it's in the database, still split by account. What did end up public: the commit author email, an old draft plan and these docs.
+- A GitHub Action now checks and deploys every push to `main`. It took three tries: first the checks failed because two generated files never reach a fresh checkout; then the keys went in as GitHub "variables" instead of "secrets"; then Cloudflare refused the database step because the Workers token template doesn't include the database. Each failure stopped before anything live changed, which is the point of checks running first.
+
 ## Working with an AI coding assistant
 
 - Built with Claude Code, step by step from a written plan (docs/PLAN.md).
