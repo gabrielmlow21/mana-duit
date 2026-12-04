@@ -59,7 +59,9 @@ export function SpentCard({ data }: { data: SpentCardData }) {
       className="flex flex-col gap-3 rounded-xl border p-4"
     >
       <div className="mb-2 flex items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span className="font-medium text-foreground">Spent this cycle</span>
+        <span className="text-base font-semibold text-foreground">
+          Spent this cycle
+        </span>
         <CyclePicker data={data} />
       </div>
 

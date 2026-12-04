@@ -34,6 +34,16 @@
   /* Spending chart (one bar per day) */
   --chart: oklch(0.6 0.14 250);
   --chart-soft: oklch(0.6 0.14 250 / 0.55);
+
+  /* Category colours, given by size order (By category donut and bars) */
+  --category-1: oklch(0.557 0.172 260);
+  --category-2: oklch(0.649 0.114 182);
+  --category-3: oklch(0.728 0.151 79);
+  --category-4: oklch(0.609 0.185 2);
+  --category-5: oklch(0.569 0.18 292);
+  --category-6: oklch(0.657 0.17 44);
+  --category-7: oklch(0.614 0.165 138);
+  --category-8: oklch(0.649 0.015 262);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -64,6 +74,15 @@
 
     --chart: oklch(0.7 0.13 250);
     --chart-soft: oklch(0.7 0.13 250 / 0.55);
+
+    --category-1: oklch(0.664 0.143 259);
+    --category-2: oklch(0.735 0.123 182);
+    --category-3: oklch(0.814 0.155 85);
+    --category-4: oklch(0.695 0.163 0);
+    --category-5: oklch(0.675 0.151 293);
+    --category-6: oklch(0.733 0.143 48);
+    --category-7: oklch(0.71 0.163 137);
+    --category-8: oklch(0.707 0.015 258);
   }
 }
 
@@ -93,6 +112,14 @@
   --color-committed: var(--committed);
   --color-chart: var(--chart);
   --color-chart-soft: var(--chart-soft);
+  --color-category-1: var(--category-1);
+  --color-category-2: var(--category-2);
+  --color-category-3: var(--category-3);
+  --color-category-4: var(--category-4);
+  --color-category-5: var(--category-5);
+  --color-category-6: var(--category-6);
+  --color-category-7: var(--category-7);
+  --color-category-8: var(--category-8);
   --radius-xs: 4px;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

@@ -62,6 +62,23 @@ export const ByCategory: Story = {
   ),
 }
 
+export const ByCategoryWithRefund: Story = {
+  render: () => (
+    <CategoryBreakdown
+      categories={[
+        { id: 'food', name: 'Food & Drinks', emoji: '🍜', spentSen: 112_040 },
+        { id: 'bills', name: 'Bills', emoji: '🧾', spentSen: 68_900 },
+        { id: 'parking', name: 'Parking', emoji: '🅿️', spentSen: 300 },
+        { id: 'shopping', name: 'Shopping', emoji: '🛍️', spentSen: -3_000 },
+      ]}
+    />
+  ),
+}
+
+export const ByCategoryEmpty: Story = {
+  render: () => <CategoryBreakdown categories={[]} />,
+}
+
 export const Rows: Story = {
   render: () => (
     <ListGroup>
