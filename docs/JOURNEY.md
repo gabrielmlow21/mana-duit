@@ -90,6 +90,12 @@ Key points from building Mana Duit?, kept as raw material for a Medium post abou
 - The code went on GitHub as a public repo. Before that felt safe, we checked what "public" exposes: no secrets were ever committed (they live in Cloudflare), and the data isn't in the code at all, it's in the database, still split by account. What did end up public: the commit author email, an old draft plan and these docs.
 - A GitHub Action now checks and deploys every push to `main`. It took three tries: first the checks failed because two generated files never reach a fresh checkout; then the keys went in as GitHub "variables" instead of "secrets"; then Cloudflare refused the database step because the Workers token template doesn't include the database. Each failure stopped before anything live changed, which is the point of checks running first.
 
+## Back to Figma (4 Dec)
+
+- The designs moved back to Figma. A week earlier Figma's free plan had stopped the build at 20 assistant calls a month; on the paid Professional plan the limit is 200 a day, enough to rebuild the whole thing in one sitting (about 25 calls).
+- It was rebuilt from scratch rather than resumed: the old file was from before the redesign, and the paid plan allows one colour collection with Light and Dark modes, so dark mode is a switch on a frame instead of a second copy of every colour.
+- Gotcha: the plugin API wouldn't resize a layer inside a component instance, so bars whose length is data (category shares, the month chart) had to be detached.
+
 ## Working with an AI coding assistant
 
 - Built with Claude Code, step by step from a written plan (docs/PLAN.md).

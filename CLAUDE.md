@@ -14,7 +14,7 @@ Expense tracker for two people (Gabriel on iPhone, XH on Samsung). Logs spending
 - better-auth (email + password; its own sign-up is disabled, accounts come from the invite-code page)
 - Node 24 (`.nvmrc`)
 
-**Design source:** the screens canvas (https://claude.ai/artifact/FS7KDN11CYYRj5pXnRaUL6, desktop only so far) and the design system (https://claude.ai/artifact/49ytiwHpYMuAedy1zA9PS7). Gabriel approves design changes there before they go into code. The mobile view isn't designed yet; phones get a stacked version of the desktop screens under a header with a collapsible menu.
+**Design source:** the Figma file "Mana Duit? — Design System & Screens (v2)" (https://www.figma.com/design/MuSbdaAvnaqVRRa3XR9ENE), since 4 Dec 2026. It holds the variables (colour with Light/Dark modes, radius, spacing), text and shadow styles, icons, components, the 13 approved desktop screens in light and dark, and the proposed Sharing screens. Gabriel approves design changes there before they go into code. The Claude artifacts (screens canvas, design system) are the older source, kept for history. The mobile view isn't designed yet; phones get a stacked version of the desktop screens under a header with a collapsible menu.
 
 ## Conventions
 
