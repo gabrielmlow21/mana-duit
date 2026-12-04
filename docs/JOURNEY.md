@@ -90,11 +90,20 @@ Key points from building Mana Duit?, kept as raw material for a Medium post abou
 - The code went on GitHub as a public repo. Before that felt safe, we checked what "public" exposes: no secrets were ever committed (they live in Cloudflare), and the data isn't in the code at all, it's in the database, still split by account. What did end up public: the commit author email, an old draft plan and these docs.
 - A GitHub Action now checks and deploys every push to `main`. It took three tries: first the checks failed because two generated files never reach a fresh checkout; then the keys went in as GitHub "variables" instead of "secrets"; then Cloudflare refused the database step because the Workers token template doesn't include the database. Each failure stopped before anything live changed, which is the point of checks running first.
 
+## Sharing, designed (30 Nov)
+
+- Next feature: sharing budgets. It began as "share your budget with others" and two rounds of questions turned it into two things: letting people view your own budget, and joint budgets that several people log into, with an owner who picks who can edit and who can only look.
+- One answer contradicted another ("view only", but also a joint budget everyone uses), and asking about it settled the roles.
+- The Recurring page went to make room. A repeat is now changed or stopped from any of its entries, so there's one less screen to look after.
+
 ## Back to Figma (4 Dec)
 
 - The designs moved back to Figma. A week earlier Figma's free plan had stopped the build at 20 assistant calls a month; on the paid Professional plan the limit is 200 a day, enough to rebuild the whole thing in one sitting (about 25 calls).
 - It was rebuilt from scratch rather than resumed: the old file was from before the redesign, and the paid plan allows one colour collection with Light and Dark modes, so dark mode is a switch on a frame instead of a second copy of every colour.
 - Gotcha: the plugin API wouldn't resize a layer inside a component instance, so bars whose length is data (category shares, the month chart) had to be detached.
+
+- First real feedback after using it: "I need a visual to see which categories were spent most." The list already had bars, but each bar was measured against the biggest category, so it never showed what share of the money each one took. We chose a donut, kept every category as its own slice, and made the list under it the legend (same colours, plus a %), so there's no separate key to match up.
+- Then a detour: "show the entries under the picked category" got designed as a row that opens on the dashboard, until we asked whether it just repeats the Spending page. It did. The dashboard stays an overview, and a click goes to Spending. Lesson: before adding a feature, check whether another page already does that job.
 
 ## Working with an AI coding assistant
 
