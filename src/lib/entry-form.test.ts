@@ -192,7 +192,7 @@ describe('valuesFromEntry', () => {
     ).toMatchObject({
       direction: 'received',
       from: 'refund',
-      amount: '30',
+      amount: '30.00',
       categoryId: 'shopping',
       when: '2026-11-08T16:40',
     })

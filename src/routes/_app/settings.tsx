@@ -14,6 +14,7 @@ import { categoriesQuery } from '#/lib/categories.functions'
 import { profileQuery, updateCycleSettings } from '#/lib/profile.functions'
 import type { Profile } from '#/lib/profile.functions'
 import { parseRinggit, senToInput } from '#/lib/money'
+import { autoDecimal } from '#/components/ui/auto-decimal'
 import { PageHeader } from '#/components/page-header'
 import { Button } from '#/components/ui/button'
 import {
@@ -215,10 +216,11 @@ function CycleCard() {
                 RM
               </span>
               <Input
-                {...form.register('amount', {
-                  onBlur: () => void saveAmount(),
-                })}
-                inputMode="decimal"
+                {...autoDecimal(
+                  form.register('amount', {
+                    onBlur: () => void saveAmount(),
+                  }),
+                )}
                 enterKeyHint="done"
                 placeholder="Optional"
                 className="h-12 pl-12 text-lg font-semibold tabular-nums"

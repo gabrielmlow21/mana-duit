@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRinggit, parseRinggit, senToInput } from './money'
+import { digitsToInput, formatRinggit, parseRinggit, senToInput } from './money'
 
 describe('parseRinggit', () => {
   it.each([
@@ -45,11 +45,29 @@ describe('formatRinggit', () => {
 describe('senToInput', () => {
   it.each([
     [850, '8.50'],
-    [800, '8'],
+    [800, '8.00'],
     [7, '0.07'],
     [123456, '1234.56'],
   ])('%i sen → %s', (sen, text) => {
     expect(senToInput(sen)).toBe(text)
     expect(parseRinggit(text)).toBe(sen)
+  })
+})
+
+describe('digitsToInput', () => {
+  it.each([
+    ['', ''],
+    ['1', '0.01'],
+    ['0.012', '0.12'], // "0.01" then 2
+    ['0.123', '1.23'],
+    ['1.234', '12.34'],
+    ['12.3', '1.23'], // backspace on "12.34"
+    ['0.0', ''], // backspace on "0.01"
+    ['0', ''],
+    ['12.34.', '12.34'], // a typed "." is ignored
+    ['RM 8.50', '8.50'],
+    ['123456789012', '123456789.01'], // capped at 11 digits
+  ])('%j → %j', (text, expected) => {
+    expect(digitsToInput(text)).toBe(expected)
   })
 })

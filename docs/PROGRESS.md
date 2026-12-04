@@ -42,6 +42,7 @@ _Last updated: 4 Dec 2026._
 - **Spending page (27 Nov 2026, design):** a month chart at the top with one soft-blue bar per day (taller = more spent; blue is a new chart colour, oklch(0.6 0.14 250)) and a dashed average line; no special mark for today; a picked day stays full blue while the rest fade; hover shows the day and amount; click a bar to list that day, with "Show all" to clear. ‹ › moves between months. The list below is one flat list with date and time on each row; no day headings or day totals. The list shows only the chart's month and ends with "That’s everything in November · N entries" and a "‹ See October" button (no "Show older"). Search is notes only (items were dropped).
 - **Cycle and Settings (27 Nov 2026, design):** the cycle is a **calendar month** by default; Settings has a Cycle card with "Calendar month" or "Starts on a set day" (day picker), plus an optional **amount for each cycle** that the dashboard bar measures against (empty = use the income added in that cycle). No Payday setting. The dashboard picker reads "November" and the bar caption "day 26 of 30 · 4 days left". The salary screen no longer says a salary starts the cycle. Settings order: Cycle, Categories, CSV export, then the account card with Sign out. Code impact: `payday_day` → `cycle_start_day` + optional `cycle_amount_sen`; the cycle function and its tests change (see PLAN.md).
 - **Direction change (26 Nov 2026):** no mobile app of our own for now. The product is the website, with a mobile view and a desktop view. The Android app moved to "On hold" in PLAN.md; v2 is now the public API, the iPhone Shortcut and receipt reading.
+- **Auto-decimal amounts (4 Dec 2026, code):** amount fields (Add, Edit entry, Recurring, Settings' cycle amount) fill digits in from the right like TNG eWallet: typing 1234 shows 12.34, so there's no "." to find. The fields use `inputmode="numeric"` (digit keypad) instead of `decimal`; a pasted "8.5" still reads as RM8.50. Logic in `digitsToInput` (`src/lib/money.ts`), wired with `autoDecimal()` (`src/components/ui/auto-decimal.ts`). Pre-filled amounts now show two decimals ("30.00").
 
 ## Git
 
@@ -96,6 +97,6 @@ _Last updated: 4 Dec 2026._
 - Storybook's a11y checks were set to fail on violations but not run as a test suite.
 - The design system page itself: it was published but not viewed (the browser used for checks wasn't signed in to claude.ai).
 
-- Anything on a real phone (see next step 4).
+- Anything on a real phone (see next step 4), including the auto-decimal amount field on the iOS and Samsung digit keypads.
 - The server-side check that income can't be dated in the future (the form's check is tested).
 - The duplicate-entry protection (`clientId`) has no automated test that actually sends an entry twice.

@@ -10,6 +10,7 @@ import {
   toDateTimeInput,
 } from '#/lib/dates'
 import { senToInput } from '#/lib/money'
+import { autoDecimal } from '#/components/ui/auto-decimal'
 import { REPEAT_UNITS, unitLabel } from '#/lib/recurrence'
 import {
   entryFormSchema,
@@ -171,8 +172,7 @@ export function EntryForm({
             {moneyIn ? '+RM' : 'RM'}
           </span>
           <BaseInput
-            {...register('amount')}
-            inputMode="decimal"
+            {...autoDecimal(register('amount'))}
             enterKeyHint="done"
             autoComplete="off"
             aria-label="Amount"

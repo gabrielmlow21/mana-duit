@@ -32,11 +32,22 @@ export function formatRinggit(sen: number): string {
   return `${sign}RM${formatter.format(Math.abs(sen) / 100)}`
 }
 
-/** 850 → "8.50", 800 → "8": the plain text to pre-fill an amount field with. */
+/** 850 → "8.50", 800 → "8.00": the plain text to pre-fill an amount field with. */
 export function senToInput(sen: number): string {
   const whole = Math.trunc(sen / 100)
   const fraction = sen % 100
-  return fraction === 0
-    ? String(whole)
-    : `${whole}.${String(fraction).padStart(2, '0')}`
+  return `${whole}.${String(fraction).padStart(2, '0')}`
+}
+
+/** Most digits an amount field takes: 9 for ringgit, 2 for sen. */
+const MAX_DIGITS = 11
+
+/**
+ * Auto-decimal typing, like TNG eWallet: digits fill in from the right, so
+ * typing 1, 2, 3, 4 shows "0.01", "0.12", "1.23", "12.34". Takes the field's
+ * text after a keystroke; anything but digits is ignored. Empty stays empty.
+ */
+export function digitsToInput(text: string): string {
+  const digits = text.replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_DIGITS)
+  return digits === '' ? '' : senToInput(Number(digits))
 }
